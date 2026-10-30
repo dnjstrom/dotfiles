@@ -413,6 +413,20 @@ in
           path = "/Users/daniel/Dema.ai/repositories/dex";
         };
         enabledPlugins."dex@dex" = true;
+        # Caches the usage limits for the tmux status bar rather than
+        # printing a status line (see claude/statusline.sh). The refresh keeps
+        # the cache current while the session is idle.
+        statusLine = {
+          type = "command";
+          command = "${
+            pkgs.writeShellApplication {
+              name = "claude-statusline";
+              runtimeInputs = [ pkgs.jq ];
+              text = builtins.readFile ./claude/statusline.sh;
+            }
+          }/bin/claude-statusline";
+          refreshInterval = 60;
+        };
         # Mirrors tmux-agent-indicator's own hooks/claude-hooks.json (plugin
         # defined below) so it can track Claude's state per pane. The two
         # UserPromptSubmit hooks run in order: "off" clears any leftover
@@ -591,6 +605,12 @@ in
     # Helper used by tmux.conf's pane-border-format
     xdg.configFile."tmux/tmux-pane-border.sh" = {
       source = ./tmux/tmux-pane-border.sh;
+      executable = true;
+    };
+
+    # Helper used by tmux.conf's status-right
+    xdg.configFile."tmux/tmux-claude-usage.sh" = {
+      source = ./tmux/tmux-claude-usage.sh;
       executable = true;
     };
   };

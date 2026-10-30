@@ -28,9 +28,9 @@ applying it produces the intended machine state.
   `claude/`) `programs.claude-code` options — **not managed standalone**;
   check `configuration.nix` before assuming how a given file is wired in,
   and update the reference there if you rename or move one of these files:
-  - `tmux/` — `tmux.conf` (inlined via `builtins.readFile`) and
-    `tmux-pane-border.sh` (runtime helper deployed to `~/.config/tmux/`, not
-    meant to be run manually).
+  - `tmux/` — `tmux.conf` (inlined via `builtins.readFile`),
+    `tmux-pane-border.sh` and `tmux-claude-usage.sh` (runtime helpers
+    deployed to `~/.config/tmux/`, not meant to be run manually).
   - `nvim/` — `nvim.lua`, deployed as `~/.config/nvim/init.lua`.
   - `phoenix/` — `phoenix.js`, deployed as `~/.phoenix.js`.
   - `alacritty/` — `alacritty.toml`, deployed as
@@ -38,7 +38,8 @@ applying it produces the intended machine state.
   - `claude/` — `agents/*.md`, `commands/*.md` and `skills/<name>/`, wired
     via `programs.claude-code.agents`/`.commands`/`.skills`, plus
     `agent-state-hook.sh`, built into the script behind
-    `programs.claude-code.settings.hooks`.
+    `programs.claude-code.settings.hooks`, and `statusline.sh`, built into
+    the script behind `programs.claude-code.settings.statusLine`.
   - `ssh/` — `known_hosts`, referenced via `programs.ssh.settings.*
     .UserKnownHostsFile`.
   - `zsh/` — `zshrc`, inlined via `builtins.readFile` into `programs.zsh`.
