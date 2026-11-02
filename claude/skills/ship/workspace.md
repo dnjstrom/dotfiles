@@ -10,8 +10,9 @@ instructions describe. Stacks live in `~/Dema.ai/workspaces/<stack>`.
   making a second one.
 - Otherwise run `dex new <TICKET-ID> <repo…> -d`, naming every repo
   the primer says the change touches, including repos dex doesn't run
-  (they get a worktree too). Without a Linear ticket, use a short
-  kebab-case name instead of the ID. `-d` returns once the worktrees
+  (they get a worktree too). It puts each worktree on the issue's Linear
+  branch. Without a Linear ticket (only if Daniel declined one), use a
+  short kebab-case name instead of the ID. `-d` returns once the worktrees
   exist, so planning can continue while the stack installs.
 - Move the session there. If it already runs in the stack's folder
   (`dex path <stack>`) or one of its checkouts, nothing to do.
@@ -23,7 +24,7 @@ instructions describe. Stacks live in `~/Dema.ai/workspaces/<stack>`.
   stack as its cwd.
 - Never edit a primary clone in `~/Dema.ai/repositories` directly.
 - For work outside dema's repos, or if `dex` isn't available, say so
-  and use the current checkout on a new branch from an up-to-date
-  default branch.
+  and use the current checkout on a new branch, named after the issue's
+  Linear branch name, from an up-to-date default branch.
 - Report the stack name, its folder, and each repo's branch, and record
   them in the plan file's state section.

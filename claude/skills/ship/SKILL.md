@@ -1,11 +1,17 @@
 ---
 name: ship
-description: Run the full research → plan → validate → implement → review pipeline for a piece of work, keeping Linear/GitHub in sync throughout.
+description: Run the full research → plan → validate → implement → review pipeline for a piece of work, keeping the PR description and Linear current.
 argument-hint: <topic, ticket ID, or feature to work on>
 disable-model-invocation: true
 ---
 
 Work through the following pipeline for: $ARGUMENTS
+
+Every PR corresponds to a Linear issue (the ticket, or one sub-issue per
+PR when the work spans several PRs), and its branch is that issue's Linear
+branch name (`branchName` from the Linear `get_issue` tool). That's what
+lets Linear's GitHub integration link the PR and move the ticket's status,
+so no status updates are ever posted by hand.
 
 The plan file (native plan mode's) is the pipeline's record. It starts
 with a short **State** section: the current step and loop round, what
@@ -53,14 +59,16 @@ pasted copy, to every subagent and skill that needs the plan.
    and missing decisions plainly.
 6. **Pause for approval** — present the (possibly revised) plan with
    `ExitPlanMode` and stop. Do not implement until it's explicitly
-   approved. If the plan splits the work into several PRs and there is a
-   Linear ticket, first invoke `admin` to draft one sub-issue of that
-   ticket per PR, and present the drafts with the plan. Once the plan and
-   drafts are approved, re-invoke `admin` in send mode to create the
-   approved sub-issues, and use each one as its PR's ticket from then on.
+   approved. If there is no Linear ticket, first invoke `admin` to draft
+   one; if the plan splits the work into several PRs, have it draft one
+   sub-issue of the ticket per PR. Present the drafts with the plan. Once
+   the plan and drafts are approved, re-invoke `admin` in send mode to
+   create them, and use each one as its PR's issue, and its Linear branch
+   name as the PR's branch, from then on. Skip the ticket only if Daniel
+   declines it.
 7. **Implement** — work through the plan phase by phase:
-   - For several PRs, one branch per PR, stacked in merge order with
-     `gh stack`. Steps 7–9 run per PR, in merge order.
+   - For several PRs, one branch per PR, named after its sub-issue's
+     Linear branch name and stacked in merge order with `gh stack`. Steps 7–9 run per PR, in merge order.
    - Write or extend tests alongside the code, test first where the
      behaviour is testable.
    - After each phase, run its automated criteria and report the commands
@@ -89,16 +97,22 @@ pasted copy, to every subagent and skill that needs the plan.
    approved. This applies regardless of permission mode and even if
    earlier steps ran unattended — nothing reaches the remote before this
    checkpoint. Once approved:
+   - Check the branch is the issue's Linear branch name. If it isn't
+     (e.g. an existing branch was reused), put the issue ID in the PR
+     description so the integration still links it.
    - `git push -u`, then open a draft PR with `gh pr create --draft`,
      its body written with the `write-pr-description` skill. Never mark it
      ready.
    - Watch CI with `gh pr checks --watch`. If a check fails because of
      the change, fix it, rerun the automated criteria, push again (the
      approval covers fixes for CI), and report what changed.
-10. **Sync** — invoke `admin` to draft the Linear ticket and GitHub PR
-    updates (what was actually built, remaining to-dos, follow-ups),
-    including the status of each PR's sub-issue, if any. No routine
-    progress comments on tickets: the PR descriptions carry that. Present
+10. **Sync** — invoke `admin` to draft the PR description update (what
+    was actually built, remaining to-dos) and any follow-up tickets. A
+    Linear comment is drafted only when reading it would change what
+    someone does (a scope change, a decision affecting others, a blocker
+    or question for someone else); never status changes or progress
+    comments, which Linear's integration and the PR description cover. If
+    there's nothing for Linear, say so. Present
     the draft in full and only re-invoke `admin` in send mode — with the
     exact approved content — once it's explicitly approved. Nothing gets
     posted to Linear or GitHub without that explicit sign-off, same as
