@@ -84,8 +84,8 @@ pasted copy, to every subagent and skill that needs the plan.
      `dex` skill for dema, otherwise the `run` skill). If that isn't
      possible, say so.
 8. **Review** — run the branch through a review loop, each round a run
-   of the `review-pr` skill in local mode (see its *Called from a review
-   loop*), passing the round number, the plan file, and from round 2
+   of the `review-pr` skill in local mode (see *Called from a review
+   loop* in its `local-mode.md`), passing the round number, the plan file, and from round 2
    on the previous round's findings. A round requests a major change
    when it reports any blockers (verdict "net-positive with required
    fixes" or "needs rework"); fix them and review again. Apply agreed

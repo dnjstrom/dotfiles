@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a GitHub pull request — run technical and architecture reviewers in parallel (plus security and data/compatibility specialists when the diff warrants), verify and filter their findings, draft inline review comments, and post them as a single GitHub review (comment-only unless Daniel explicitly asks to approve or request changes) once approved. For Daniel's own PRs, and for local branches not yet pushed, the review is stricter, findings are presented locally as blockers and suggestions, and nothing is posted. Use when asked to review a PR (URL or number), or Daniel's local branch or uncommitted work before pushing. Also the review step of `/ship`'s and `address-pr-comments`' review loops.
+description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context and architecture reviewers plus specialists, verifying every finding before drafting inline comments to post as one GitHub review on approval. Daniel's own PRs and local work get a stricter self-review, presented locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
 argument-hint: [PR URL | owner/repo#number | local branch | repo path]
 ---
 
@@ -13,9 +13,11 @@ Pick the mode from the argument:
 - **PR mode:** a PR URL, `owner/repo#n`, or a bare number. Follow the
   steps below.
 - **Local mode:** no argument, a local branch name, or a repo path.
-  Follow "Local mode" at the end of this section instead, then continue
-  from step 2. Throughout the rest of this skill, "the PR" means the
-  branch's changes against its base, and "head" means the working tree.
+  Follow [local-mode.md](local-mode.md) instead, then continue from
+  step 2. Throughout the rest of this skill, "the PR" means the branch's
+  changes against its base, and "head" means the working tree. When a
+  review loop calls this skill, local-mode.md's *Called from a review
+  loop* applies too.
 
 A **self-review** is held to a higher bar than someone else's PR: more
 reviewers, and every verified finding is reported, small ones included,
@@ -45,6 +47,11 @@ worth the author's time. Steps 2–4 say where the two differ.
   were addressed.
 - Find repo review guidance: root and touched-directory
   `CLAUDE.md`/`AGENTS.md`, `CONTRIBUTING.md`, repo-local review skills.
+- Leave generated and vendored files out of the review: lockfiles,
+  snapshots, codegen output (`*.gen.*`, `__generated__`, generated
+  API clients), build output such as `dist/`, and anything
+  `.gitattributes` marks `linguist-generated`. Tell the user which files
+  were skipped.
 - Read the code at the exact head SHA, never by switching branches in an
   existing checkout:
   - **Dema repos** (cloned in `~/Dema.ai/repositories/<repo>`): create
@@ -80,160 +87,44 @@ worth the author's time. Steps 2–4 say where the two differ.
   scripts from the PR if the author is a trusted collaborator (same org,
   not an outside fork). Otherwise review statically and say so.
 
-### Local mode
-
-Local mode is always a self-review: nothing goes to GitHub or Linear.
-
-- Resolve the repo (the given path, else the current directory) and the
-  branch (the given name, else the current branch). Find the base: the
-  default branch from `git symbolic-ref refs/remotes/origin/HEAD`, after
-  `git fetch origin <default>` so the base isn't stale. The diff base is
-  `git merge-base origin/<default> <branch>`. If the branch is the
-  default branch itself, review only uncommitted changes plus commits
-  not yet on `origin/<default>`.
-- Scope:
-  - **Branch is checked out:** review commits since the merge base
-    *plus* uncommitted work: `git diff <merge-base>` (staged and
-    unstaged) and untracked files from
-    `git ls-files --others --exclude-standard`. Read code straight from
-    the working tree.
-  - **Branch isn't checked out:** review only its commits, in a
-    scratchpad worktree
-    (`git worktree add --detach <scratchpad>/review-<branch> <branch>`),
-    removed when done.
-  - Tell the user the scope: commit count, whether uncommitted changes
-    are included, and the base.
-- If the branch has an open PR, or an upstream, check that the local
-  branch includes the remote head: after `git fetch`,
-  `git merge-base --is-ancestor <remote head> <branch>`. If it doesn't,
-  the remote has commits that aren't local (pushed from elsewhere, or
-  by a bot). Tell the user and ask whether to pull first or review the
-  local state as it is. Don't pull on your own.
-- Never modify the user's checkout: no staging, committing, stashing,
-  checkout, or reformatting. Reviewers get the same rule.
-- Gather intent from commit messages, a Linear ticket referenced by the
-  branch name or commits, and this conversation. If an open PR already
-  exists for the branch (`gh pr view <branch>`), use its description
-  and existing threads too, but still review the local state. If the
-  intent is still unclear, ask before reviewing rather than guessing.
-- Find repo review guidance as in PR mode.
-- The code is Daniel's, so the trust rule doesn't apply: run the
-  relevant tests, type check and linters in place. Note any failures.
-- Give reviewers the repo path, the merge-base SHA, and whether
-  uncommitted and untracked files are in scope, instead of a head SHA.
-
-### Called from a review loop
-
-`/ship` step 8 and `address-pr-comments` step 7 run this skill once per
-round of a review loop (`/ship`, *Review loops*). The caller passes the
-round number, the intent (the approved plan, or the comments being
-addressed), the diff base if it isn't the merge base, and, from round 2
-on, the previous round's findings. In that case:
-
-- Use local mode, with the caller's diff base if given. Don't ask about
-  scope or intent; the caller has settled both. Still stop and ask if the
-  remote has commits that aren't local.
-- **Round 1** runs every reviewer step 2 calls for.
-- **Later rounds** review only the changes since the previous round,
-  plus whether its blockers were resolved. Rerun only the reviewers that
-  raised blockers, giving each its own earlier findings, and check the
-  rest of the new changes yourself against the core checklists. Run the
-  full set again only if the changes since the previous round go beyond
-  fixing its findings.
-- Skip the offer to apply fixes at the end of step 4: return the
-  findings to the caller, which fixes them and starts the next round.
-
 ## 2. Run the reviewers
 
-Two core reviewers always run. Specialists join only when the diff touches
-their area. Decide which ones from the changed files and their contents,
-and tell the user which were triggered and why.
+Three core reviewers always run. Specialists join only when the diff
+touches their area. Decide which ones from the changed files and their
+contents, and tell the user which were triggered and why. Brief each
+reviewer with the shared brief, the finding format and its own section
+from [reviewers.md](reviewers.md).
 
 Scale to the PR. For someone else's small, low-risk change (roughly <50
 changed lines, no shared code, no specialist triggers), review it
-yourself, without agents, against the core checklists below. Otherwise,
-and always for a self-review, launch all chosen reviewers in a single
-message, as background agents. For very large PRs, split the technical
-review by area across agents.
+yourself, without agents, against the core checklists in reviewers.md.
+Otherwise, and always for a self-review, launch all chosen reviewers in
+a single message, as background agents. Above roughly 1,500 changed
+lines or 30 files (generated files excluded), split the diff-bug
+reviewer by top-level area.
+
+### Core
+
+- **Diff-bug reviewer** (`general-purpose`): the changed lines and the
+  functions they touch, adversarially.
+- **Context reviewer** (`general-purpose`): callers of shared code,
+  silent failures, tests, repo-guidance compliance, and running the
+  tests.
+- **Architecture reviewer** (`code-reviewer`): root cause, proportion,
+  coupling and changeability, fit, risks and missing decisions.
+
+### Specialists (only when triggered)
 
 In a self-review, trigger a specialist when the diff plausibly touches
 its area, not only when it clearly does.
 
-Give every reviewer the PR intent, the head SHA, where to read the code,
-the repo guidance files found, and existing review threads. Tell them
-**not** to post anything to GitHub or Linear, and to rank findings by
-severity. Each finding needs file:line, the concrete inputs or state that
-trigger it, the consequence, a fix, and how it was established: reproduced
-(test or script), confirmed by reading the code paths end to end, or
-inferred. Confirmed findings stay separate from speculative ones. Tell
-them that a short list, or an empty one, is a good result: they're judged
-on precision, not on how many findings they report, and padding with
-minor points buries the real ones. In a self-review, ask them to also
-report minor points (nits, small cleanups, comment discipline), but in a
-separate list below the real findings.
-
-### Core
-
-- **Technical reviewer** (`general-purpose`): adversarial and line by
-  line. Its job is to find concrete ways this change breaks. No finding
-  without a failure scenario.
-  - Correctness bugs and edge cases, including null/empty/boundary input.
-  - Error handling, including loading and error states that can leave
-    the user stuck.
-  - Concurrency and ordering: races, retries, idempotency.
-  - Framework and type issues.
-  - Regressions in other callers of shared code (grep for them).
-  - Performance only where it plausibly matters: N+1 queries, unbounded
-    loops or fetches, needless re-renders.
-  - Test quality, including tests that only test mocks, and missing cases.
-  - Run the relevant tests and type check if feasible (see trust rule
-    above). Note CI failures and whether they relate to the change.
-- **Architecture reviewer** (`code-reviewer`). In a self-review, run it
-  with its defaults, including comment discipline, against the plan
-  when there is one, otherwise against the intent gathered in step 1.
-  Brief it explicitly for someone else's PR, because the agent's
-  defaults assume reviewing your own work against a plan. There's no
-  plan: the PR description and ticket are the intent. Skip
-  comment-discipline findings and the "what's solid" section.
-  - Does it fix the root cause or patch a symptom?
-  - Is the approach proportionate to the problem: neither
-    over-engineered nor a shortcut that will need redoing?
-  - Is responsibility split sensibly, and is logic duplicated?
-  - Changeability: is the change contained behind a clear boundary, so
-    it could later be changed or removed in one place? Watch for new
-    coupling: reaching into another module's internals, feature-specific
-    branches in generic code, or one concern scattered across unrelated
-    files. Judge only what this PR adds, and only where the cost is
-    concrete. Don't ask it to fix existing structure.
-  - Does it fit the codebase's and the vendor's intended model?
-  - Would a server-side or configuration fix be better?
-  - Long-term maintainability.
-  - Risks and product decisions the PR glosses over.
-  - Report an overall verdict, concerns ranked by importance, and
-    questions for the author.
-
-### Specialists (only when triggered)
-
-- **Security reviewer** (`general-purpose`): triggered by changes to auth
-  and permissions, session handling, handling of untrusted input
-  (request params, webhooks, file uploads, URLs), redirects, secrets,
-  personal data, logging/telemetry, or tenant/org scoping.
-  - Authorization gaps and missing tenant scoping on queries.
-  - Injection (SQL, command, template, XSS), SSRF and open redirects.
-  - Secrets or personal data reaching logs, telemetry, errors or clients.
-  - Weakened validation, CSRF/CORS changes, and trust in client input.
-- **Data and compatibility reviewer** (`general-purpose`): triggered by
-  schema or migration files, ORM models, API request/response types, queue
-  or event payloads, shared contracts between services, or config and
-  feature-flag defaults.
-  - Can the migration run on production-sized data without locking or
-    timing out? Is a backfill needed, and is it safe to re-run?
-  - Backward compatibility with current clients and consumers, including
-    during a rolling deploy where old and new code run side by side.
-  - Rollback: can the change be reverted without losing or corrupting
-    data?
-  - Defaults for new fields, flags and config, and what happens to
-    existing rows or tenants.
+- **Security reviewer:** changes to auth and permissions, session
+  handling, handling of untrusted input (request params, webhooks, file
+  uploads, URLs), redirects, secrets, personal data, logging/telemetry,
+  or tenant/org scoping.
+- **Data and compatibility reviewer:** schema or migration files, ORM
+  models, API request/response types, queue or event payloads, shared
+  contracts between services, or config and feature-flag defaults.
 
 While they run, tell the user what each reviewer covers. Don't predict
 results.
@@ -270,25 +161,24 @@ Treat reviewer output as claims, not facts. Before drafting comments:
   reply. Do this after the head-SHA check above, and check the head
   again right before resolving. Partly fixed threads stay open: say
   what's missing in the summary, not in a new comment.
-- Re-read the cited code at the PR's head commit to confirm each finding
-  you plan to raise, including any claims about files outside the diff.
-  If a claim hinges on runtime behaviour you can't confirm, downgrade it
-  to a question or drop it.
-- Try to refute each finding before keeping it. Look for what would make
-  it a non-issue: a guard or validation upstream, callers that never pass
-  the triggering input, a type or framework guarantee, an existing test
-  that covers the case, or a comment or ticket showing the behaviour is
-  intended. When a bug claim can be checked cheaply with a test or a
-  small script (and the trust rule allows running code), check it. If
-  more than a handful of findings remain, or any is high severity and
-  you haven't confirmed it yourself, give the candidates to one fresh
-  `general-purpose` agent whose only job is to refute each one, and
-  drop or downgrade what it refutes after checking its reasoning.
 - Merge duplicates across reviewers, and drop anything already raised in
   existing threads.
+- Refute before keeping:
+  - Every `blocker` or `major` finding not `reproduced` gets its own
+    refuter (reviewers.md, *Refuter*), all launched in a single message.
+    Give each only the claim, not the reviewer's reasoning. Drop what
+    comes back `refuted` after checking its evidence; downgrade
+    `unclear` to a question.
+  - Check `minor` and `nit` findings yourself: re-read the cited code at
+    the head commit and look for what would make each a non-issue.
+  - If a claim hinges on runtime behaviour nobody can confirm, downgrade
+    it to a question or drop it.
 - Check the PR against its stated intent yourself: does it fully deliver
   what the description and ticket ask for, and does it do anything they
   don't? Raise missing pieces or unexplained scope.
+- **Design first:** if the architecture verdict is "needs rework", lead
+  with that, and set aside line-level findings that the rework would
+  make moot. List them as "moot pending rework".
 - **Self-review:** sort what survives refutation instead of cutting it.
   - **Blockers:** findings that are concrete, reachable, caused by this
     change and actionable (as defined below) and belong to one of the
@@ -325,9 +215,12 @@ Treat reviewer output as claims, not facts. Before drafting comments:
   - unverified risky assumptions (phrase these as questions)
   - meaningful test gaps
   - new coupling that will make the change hard to modify or remove
+  - violations of a quoted repo-guidance rule
 - Drop or hold back:
   - nits of any kind, unless Daniel asks for them
   - renames and style preferences not backed by repo guidance
+  - anything a linter or CI check catches, and violations silenced in
+    the code
   - optional refactors and extractions
   - comment-discipline nits, unless a comment is actively misleading
   - docs and tracking suggestions
@@ -344,9 +237,8 @@ Treat reviewer output as claims, not facts. Before drafting comments:
 
 ## 4. Draft
 
-**Self-review (including all of local mode):** skip the GitHub-specific rules below (voice, anchoring,
-the scratchpad file, asking to post) and skip step 5. Present in the
-terminal instead:
+**Self-review (including all of local mode):** nothing goes to GitHub.
+Present in the terminal:
 
 1. **Verdict:** net-positive / net-positive with required fixes / needs
    rework, in one line. Any blocker means it isn't plain net-positive.
@@ -356,35 +248,14 @@ terminal instead:
    open and why.
 3. **Suggestions,** each with file:line and a fix.
 4. **Assumptions, risks and missing decisions** the change surfaced.
-5. **Dropped** findings, from step 3.
+5. **Dropped** findings, from step 3, including any moot pending rework.
 
 Offer to apply fixes in the checkout the PR branch lives in, but don't
 edit anything unasked.
 
-Otherwise, all feedback goes in **inline comments**. The review body stays empty.
-
-For each inline comment:
-
-- **Voice:** professional, concise and neutral. Don't write as if you are
-  Daniel: no "I think" and no personal opinions.
-- **Content:** state the problem and its concrete consequence. When
-  appropriate, finish with a short `Suggestion:`, using a small code
-  snippet only where it's clearer than prose.
-- **Questions:** phrase unverified concerns as questions ("Has this been
-  checked with …?"). If an issue is real but reasonably out of scope,
-  say a follow-up ticket is acceptable.
-- **Anchoring:** comment only on lines that appear in the PR diff: changed
-  lines plus the unchanged context lines GitHub shows in each hunk
-  (default 3). Derive valid ranges from the hunk headers in `gh pr diff`
-  or the PR files API `patch` field. Use `side: "RIGHT"` for added or
-  context lines (new line numbers) and `side: "LEFT"` for deleted lines
-  (old line numbers). Multi-line comments must stay within one hunk.
-- **Issues outside the diff:** anchor the comment to the nearest related
-  line in the diff, start with "Not changed here, but related:", and name
-  the file that needs the change.
-- **Nits:** only if Daniel asked for them, prefixed with "Nit:".
-
-Show the user:
+**Someone else's PR:** write the inline comments and the draft file and
+check their anchors as described in [posting.md](posting.md). Then show
+the user:
 
 - the overall verdict (from the architecture reviewer and your own
   read), to inform Daniel's own approve/reject decision
@@ -393,36 +264,10 @@ Show the user:
 - the dropped and held-back list from step 3
 - on a re-review, each earlier thread of Daniel's: resolved (and by
   what change), or left open (and why)
+- the path of the draft file
 
-Save the full comment text to the scratchpad. Ask whether to post.
+Ask whether to post.
 
 ## 5. Post (only after explicit approval, never for a self-review)
 
-Before posting, re-check the PR's head SHA. If new commits landed, re-check
-that each comment still applies and its anchor is still in the diff, then
-update `commit_id`. Also check that Daniel has no pending review on the PR
-already, since GitHub allows only one. If one exists, ask the user how to
-proceed.
-
-Post a single review via the API so everything lands at once:
-
-```sh
-gh api -X POST repos/<owner>/<repo>/pulls/<n>/reviews --input review.json
-```
-
-`review.json` holds:
-
-- `commit_id`: the head commit SHA you reviewed
-- `event`: `COMMENT`. Use `APPROVE` or `REQUEST_CHANGES` only if Daniel
-  explicitly asked for that in this conversation. Never suggest or pick
-  one yourself, since approving or rejecting is Daniel's call.
-- `body`: omitted. If GitHub insists on one (e.g. for
-  `REQUEST_CHANGES`), ask the user what to put there.
-- `comments`: entries with `path`, `line`, `side`, and optionally
-  `start_line`/`start_side`
-
-Build the payload with a small script rather than hand-escaped JSON. If
-GitHub rejects it with a 422 (usually a line outside the diff), fix the
-anchors and retry. Don't drop comments silently.
-Report the review URL afterwards, and note any comment that had to be
-anchored somewhere other than the line in the draft.
+Post with `post_review.py` as described in [posting.md](posting.md).

@@ -1,0 +1,174 @@
+# Reviewer briefs
+
+Brief each reviewer with the shared brief plus its own section below.
+Pass the sections as written; don't paraphrase them.
+
+## Contents
+
+- Shared brief
+- Finding format
+- Diff-bug reviewer
+- Context reviewer
+- Architecture reviewer
+- Security reviewer
+- Data and compatibility reviewer
+- Refuter
+
+## Shared brief
+
+Give every reviewer the PR intent, the head SHA (or, in local mode, the
+repo path, merge-base SHA and whether uncommitted and untracked files
+are in scope), where to read the code, the repo guidance files found,
+existing review threads, and the generated files left out of scope.
+
+Tell them:
+
+- **Not** to post anything to GitHub or Linear, and not to modify the
+  checkout.
+- Every finding needs file:line, the concrete inputs or state that
+  trigger it, the consequence, a fix, and how it was established:
+  `reproduced` (test or script), `confirmed` (code paths read end to
+  end), or `inferred`.
+- A short list, or an empty one, is a good result. They're judged on
+  precision, not on how many findings they report, and padding with
+  minor points buries the real ones.
+- Don't report what a linter or CI check would catch, violations that
+  are explicitly silenced in the code (e.g. a lint-ignore comment), or
+  problems the PR doesn't introduce or make worse.
+- In a self-review, also report minor points (nits, small cleanups,
+  comment discipline) with severity `minor` or `nit`.
+
+## Finding format
+
+End the reply with one fenced `json` block holding an array of findings,
+ranked by severity:
+
+```json
+[
+  {
+    "file": "src/orders/sync.ts",
+    "line": 42,
+    "end_line": 45,
+    "severity": "blocker",
+    "evidence": "confirmed",
+    "trigger": "An order with no line items",
+    "consequence": "reduce() without an initial value throws, aborting the whole sync batch",
+    "fix": "Pass 0 as the initial value",
+    "rule": null
+  }
+]
+```
+
+- `line` and `end_line` are line numbers in the head version of the
+  file, or in the base version for deleted code (then add
+  `"side": "LEFT"`). `end_line` is optional.
+- `severity`: `blocker` (must fix before merge), `major`, `minor` or
+  `nit`.
+- `evidence`: `reproduced`, `confirmed` or `inferred`.
+- `rule`: for guidance-compliance findings only, the quoted rule and the
+  path of the file it's from. Otherwise `null`.
+
+## Diff-bug reviewer
+
+`general-purpose`. Adversarial and line by line: find concrete ways this
+change breaks. Read the diff and the functions it touches; leave callers
+and the wider codebase to the context reviewer. No finding without a
+failure scenario.
+
+- Logic errors and edge cases, including null/empty/boundary input.
+- Error and loading states that can leave the user stuck.
+- Concurrency and ordering: races, retries, idempotency.
+- Framework and type issues.
+- Performance only where it plausibly matters: N+1 queries, unbounded
+  loops or fetches, needless re-renders.
+
+For very large PRs, run one diff-bug reviewer per top-level area, each
+also given a one-paragraph summary of the whole PR.
+
+## Context reviewer
+
+`general-purpose`. Looks beyond the changed lines.
+
+- Regressions in other callers of changed shared code (grep for them).
+- Silent failures: broad catches that can swallow unrelated errors,
+  fallbacks or defaults that hide a failure from the user or from
+  monitoring, errors logged and then ignored.
+- Test quality: tests that only test mocks, and missing cases that would
+  plausibly catch a regression.
+- Repo-guidance compliance: violations of explicit rules in
+  `CLAUDE.md`/`AGENTS.md`/`CONTRIBUTING.md` or a repo review skill. Quote
+  the exact rule in `rule`, and only apply a guidance file to files in
+  its own directory or below.
+- Run the relevant tests and type check if the trust rule allows. Note
+  CI failures and whether they relate to the change.
+
+## Architecture reviewer
+
+`code-reviewer`. In a self-review, run it with its defaults, including
+comment discipline, against the plan when there is one, otherwise
+against the intent from step 1.
+
+For someone else's PR, tell it explicitly: there's no plan, the PR
+description and ticket are the intent, and skip comment-discipline
+findings and the "what's solid" section.
+
+- Does it fix the root cause or patch a symptom?
+- Is the approach proportionate to the problem: neither over-engineered
+  nor a shortcut that will need redoing?
+- Is responsibility split sensibly, and is logic duplicated?
+- Changeability: is the change contained behind a clear boundary, so it
+  could later be changed or removed in one place? Watch for new
+  coupling: reaching into another module's internals, feature-specific
+  branches in generic code, or one concern scattered across unrelated
+  files. Judge only what this PR adds, and only where the cost is
+  concrete. Don't ask it to fix existing structure.
+- Does it fit the codebase's and the vendor's intended model?
+- Would a server-side or configuration fix be better?
+- Long-term maintainability.
+- Risks and product decisions the PR glosses over.
+
+Besides the findings array, report an overall verdict (net-positive /
+net-positive with required fixes / needs rework), questions for the
+author, and assumptions, risks and missing decisions.
+
+## Security reviewer
+
+`general-purpose`. Only when triggered (see step 2).
+
+- Authorization gaps and missing tenant scoping on queries.
+- Injection (SQL, command, template, XSS), SSRF and open redirects.
+- Secrets or personal data reaching logs, telemetry, errors or clients.
+- Weakened validation, CSRF/CORS changes, and trust in client input.
+
+Don't report denial of service, rate limiting or resource exhaustion,
+or missing validation on fields that aren't security-relevant, unless
+there's a concrete, reachable exploit.
+
+## Data and compatibility reviewer
+
+`general-purpose`. Only when triggered (see step 2).
+
+- Can the migration run on production-sized data without locking or
+  timing out? Is a backfill needed, and is it safe to re-run?
+- Backward compatibility with current clients and consumers, including
+  during a rolling deploy where old and new code run side by side.
+- Rollback: can the change be reverted without losing or corrupting
+  data?
+- Defaults for new fields, flags and config, and what happens to
+  existing rows or tenants.
+
+## Refuter
+
+`general-purpose`, one per finding. Give it only the claim (trigger and
+consequence), the file:line, the PR intent and where to read the code at
+the head SHA, not the reasoning or the reviewer that produced it.
+
+Its job is to try to show the claim is false. Look for a guard or
+validation upstream, callers that never pass the triggering input, a
+type or framework guarantee, an existing test that covers the case, or
+a comment or ticket showing the behaviour is intended. If the claim can
+be checked cheaply with a test or a small script and the trust rule
+allows running code, check it.
+
+Reply with one line: `holds`, `refuted` or `unclear`, then the evidence
+(file:line, test output) in a few sentences.
