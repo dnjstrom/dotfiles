@@ -115,6 +115,15 @@
           ];
         };
 
+      checks.${system}.tmux-claude-usage =
+        let
+          pkgs = inputs.nixpkgs.legacyPackages.${system};
+        in
+        pkgs.runCommand "tmux-claude-usage-test" { nativeBuildInputs = [ pkgs.jq ]; } ''
+          sh ${./tmux/tmux-claude-usage-test.sh} ${./tmux/tmux-claude-usage.sh}
+          touch $out
+        '';
+
       formatter.${system} =
         inputs.nixpkgs.legacyPackages.${system}.nixfmt;
     };

@@ -5,14 +5,15 @@ It declaratively configures a single machine (`daniel-aarch64-darwin`) via
 [nix-darwin](https://github.com/nix-darwin/nix-darwin),
 [home-manager](https://github.com/nix-community/home-manager), and
 [Determinate Nix](https://docs.determinate.systems/), using a Nix flake.
-There is no build/test suite — "correctness" means the config evaluates and
-applying it produces the intended machine state.
+There is no build step — "correctness" means the config evaluates and
+applying it produces the intended machine state. The few tests run as flake
+checks (`nix flake check`).
 
 ## Layout
 
 - `flake.nix` — entry point. Defines the `darwinConfigurations` for this
-  machine, a `devShell` with an `apply-nix-darwin-configuration` script, and
-  `formatter` (`nixfmt`).
+  machine, a `devShell` with an `apply-nix-darwin-configuration` script,
+  `checks` (tests), and `formatter` (`nixfmt`).
 - `configuration.nix` — the actual system config: Homebrew casks/taps, macOS
   `system.defaults`, and all `home-manager.users.daniel` programs. This is
   where most edits happen.
@@ -30,7 +31,9 @@ applying it produces the intended machine state.
   and update the reference there if you rename or move one of these files:
   - `tmux/` — `tmux.conf` (inlined via `builtins.readFile`),
     `tmux-pane-border.sh` and `tmux-claude-usage.sh` (runtime helpers
-    deployed to `~/.config/tmux/`, not meant to be run manually).
+    deployed to `~/.config/tmux/`, not meant to be run manually), and
+    `tmux-claude-usage-test.sh`, run as a flake check; run it directly with
+    `sh tmux/tmux-claude-usage-test.sh` and update it alongside the script.
   - `nvim/` — `nvim.lua`, deployed as `~/.config/nvim/init.lua`.
   - `phoenix/` — `phoenix.js`, deployed as `~/.phoenix.js`.
   - `alacritty/` — `alacritty.toml`, deployed as
@@ -51,9 +54,10 @@ applying it produces the intended machine state.
   beyond what's already configured (e.g. `luacheck` for `nvim/nvim.lua`).
 - Format `.nix` files with the flake's formatter (`nix fmt`) before
   considering a change done.
-- Sanity-check Nix syntax with `nix-instantiate --parse configuration.nix`
-  (or `nix flake check`). This does not require sudo and is safe to run
-  freely.
+- Sanity-check Nix syntax with `nix-instantiate --parse configuration.nix`,
+  and run the tests with `nix flake check`. Neither requires sudo; both are
+  safe to run freely. New files must be `git add`ed (or `git add -N`) before
+  the flake can see them.
 - Never commit secrets into `zsh/zshrc` or `git/gitconfig` — secrets are
   meant to be sourced from `~/.zshrc.secrets` (untracked, machine-local),
   not this repo.

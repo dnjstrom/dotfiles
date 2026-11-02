@@ -15,20 +15,23 @@
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/claude-usage.json"
 [ -f "$cache" ] || exit 0
 
-# Local hours (0-23) when no usage is expected; may wrap past midnight.
-sleep_from=0
-sleep_to=7
+# Local hours (0-23) when no usage is expected; may wrap past midnight. These
+# and the current time can be overridden, which tmux-claude-usage-test.sh uses.
+sleep_from="${CLAUDE_USAGE_SLEEP_FROM:-0}"
+sleep_to="${CLAUDE_USAGE_SLEEP_TO:-7}"
+now="${CLAUDE_USAGE_NOW:-$(date +%s)}"
 
-jq -r --argjson sleep_from "$sleep_from" --argjson sleep_to "$sleep_to" '
+jq -r --argjson sleep_from "$sleep_from" --argjson sleep_to "$sleep_to" \
+  --argjson now "$now" '
   def left($t):
-    ($t - now | floor) as $s
+    ($t - $now | floor) as $s
     | if $s >= 86400 then "\($s / 86400 | floor)d\($s % 86400 / 3600 | floor)h"
       elif $s >= 3600 then "\($s / 3600 | floor)h\($s % 3600 / 60 | floor)m"
       else "\($s / 60 | floor)m"
       end;
   # Awake seconds from the epoch to $t, in local time.
   def awake($t):
-    ((now | floor | localtime | mktime) - (now | floor)) as $offset
+    (($now | localtime | mktime) - $now) as $offset
     | (($sleep_to - $sleep_from + 24) % 24 * 3600) as $sleep
     | ($t + $offset - $sleep_from * 3600 | floor) as $l
     | ($l / 86400 | floor) * (86400 - $sleep)
@@ -36,8 +39,8 @@ jq -r --argjson sleep_from "$sleep_from" --argjson sleep_to "$sleep_to" '
   def color($p; $t; $length):
     (awake($t) - awake($t - $length)) as $total
     | (if $total > 0
-        then (awake(now) - awake($t - $length)) / $total
-        else ($length - ($t - now)) / $length
+        then (awake($now) - awake($t - $length)) / $total
+        else ($length - ($t - $now)) / $length
         end) as $fraction
     | ([$fraction, 0.25] | max) as $elapsed
     | ($p / $elapsed) as $projected
@@ -46,7 +49,7 @@ jq -r --argjson sleep_from "$sleep_from" --argjson sleep_to "$sleep_to" '
       else "default"
       end;
   def window($label; $length; $placeholder):
-    (if . != null and .resets_at > now
+    (if . != null and .resets_at > $now
       then [(.used_percentage | round), left(.resets_at),
         color(.used_percentage; .resets_at; $length)]
       else [0, $placeholder, "default"]
