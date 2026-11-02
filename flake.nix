@@ -115,12 +115,25 @@
           ];
         };
 
+      # tmux status-right segment, deployed by configuration.nix. The writer
+      # pins Python and lints the script with flake8 at build time.
+      packages.${system}.tmux-claude-usage =
+        inputs.nixpkgs.legacyPackages.${system}.writers.writePython3 "tmux-claude-usage" { }
+          (builtins.readFile ./tmux/tmux_claude_usage.py);
+
       checks.${system}.tmux-claude-usage =
         let
           pkgs = inputs.nixpkgs.legacyPackages.${system};
+          # tzdata for the DST test, as the build sandbox may lack the
+          # system's zoneinfo.
+          python = pkgs.python3.withPackages (ps: [ ps.tzdata ]);
         in
-        pkgs.runCommand "tmux-claude-usage-test" { nativeBuildInputs = [ pkgs.jq ]; } ''
-          sh ${./tmux/tmux-claude-usage-test.sh} ${./tmux/tmux-claude-usage.sh}
+        pkgs.runCommand "tmux-claude-usage-test" { nativeBuildInputs = [ python ]; } ''
+          cp ${./tmux/tmux_claude_usage.py} tmux_claude_usage.py
+          cp ${./tmux/tmux_claude_usage_test.py} tmux_claude_usage_test.py
+          python -m unittest -v tmux_claude_usage_test
+          # The deployed build runs, printing nothing without a cache.
+          [ -z "$(XDG_CACHE_HOME=$TMPDIR ${self.packages.${system}.tmux-claude-usage})" ]
           touch $out
         '';
 

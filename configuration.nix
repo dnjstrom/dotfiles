@@ -612,10 +612,8 @@ in
       executable = true;
     };
 
-    # Helper used by tmux.conf's status-right
-    xdg.configFile."tmux/tmux-claude-usage.sh" = {
-      source = ./tmux/tmux-claude-usage.sh;
-      executable = true;
-    };
+    # Helper used by tmux.conf's status-right, built by flake.nix
+    xdg.configFile."tmux/tmux-claude-usage".source =
+      inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.tmux-claude-usage;
   };
 }

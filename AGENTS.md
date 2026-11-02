@@ -30,10 +30,12 @@ checks (`nix flake check`).
   check `configuration.nix` before assuming how a given file is wired in,
   and update the reference there if you rename or move one of these files:
   - `tmux/` — `tmux.conf` (inlined via `builtins.readFile`),
-    `tmux-pane-border.sh` and `tmux-claude-usage.sh` (runtime helpers
-    deployed to `~/.config/tmux/`, not meant to be run manually), and
-    `tmux-claude-usage-test.sh`, run as a flake check; run it directly with
-    `sh tmux/tmux-claude-usage-test.sh` and update it alongside the script.
+    `tmux-pane-border.sh` and `tmux_claude_usage.py` (runtime helpers
+    deployed to `~/.config/tmux/`, not meant to be run manually; the latter
+    is built as a flake package), and `tmux_claude_usage_test.py`, run as a
+    flake check; run it directly with
+    `python3 -m unittest tmux/tmux_claude_usage_test.py` and update it
+    alongside the script.
   - `nvim/` — `nvim.lua`, deployed as `~/.config/nvim/init.lua`.
   - `phoenix/` — `phoenix.js`, deployed as `~/.phoenix.js`.
   - `alacritty/` — `alacritty.toml`, deployed as

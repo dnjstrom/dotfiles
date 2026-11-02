@@ -1,7 +1,7 @@
 # Claude Code status line command (see configuration.nix). Claude Code always
 # renders a custom status line in its own row, so instead of printing anything
 # this saves the claude.ai subscription usage limits it receives to a cache
-# file, which the tmux status bar displays (see tmux/tmux-claude-usage.sh).
+# file, which the tmux status bar displays (see tmux/tmux_claude_usage.py).
 # rate_limits is absent until the session's first API response, so the file
 # is only written when it's present, keeping the last known values meanwhile.
 # Every running session writes the cache, including idle ones whose values
