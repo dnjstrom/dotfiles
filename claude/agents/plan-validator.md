@@ -26,6 +26,10 @@ revise, or research further.
 - **Risks.** What could break, what's hard to reverse, what has a blast
   radius beyond the immediate change (shared state, other callers,
   migrations, external users of an API/schema).
+- **Success criteria.** Each phase has automated criteria that are exact,
+  runnable commands, and manual criteria that name what to exercise. Flag
+  vague ones ("tests pass", "works") and missing test cases, and check the
+  out-of-scope list against the requirements.
 - **Missing decisions.** Places the plan says "handle X" without saying how,
   leaves an edge case unaddressed, or defers a choice implicitly. Name the
   decision that still needs to be made explicitly.

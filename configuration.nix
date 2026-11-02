@@ -334,10 +334,8 @@ in
         code-reviewer = ./claude/agents/code-reviewer.md;
         admin = ./claude/agents/admin.md;
       };
-      commands = {
-        ship = ./claude/commands/ship.md;
-      };
       skills = {
+        ship = ./claude/skills/ship;
         review-pr = ./claude/skills/review-pr;
         request-review = ./claude/skills/request-review;
         address-pr-comments = ./claude/skills/address-pr-comments;
@@ -405,6 +403,12 @@ in
       settings = {
         theme = "auto";
         permissions.defaultMode = "auto";
+        # Backs /ship's push gate with a prompt that survives compaction and
+        # applies in every permission mode.
+        permissions.ask = [
+          "Bash(git push:*)"
+          "Bash(gh pr create:*)"
+        ];
         effortLevel = "high";
         # The dex plugin, served straight from the local checkout so it
         # tracks whatever branch is checked out there.

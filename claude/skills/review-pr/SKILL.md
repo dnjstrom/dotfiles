@@ -124,7 +124,7 @@ Local mode is always a self-review: nothing goes to GitHub or Linear.
 
 ### Called from a review loop
 
-`/ship` step 7 and `address-pr-comments` step 7 run this skill once per
+`/ship` step 8 and `address-pr-comments` step 7 run this skill once per
 round of a review loop (`/ship`, *Review loops*). The caller passes the
 round number, the intent (the approved plan, or the comments being
 addressed), the diff base if it isn't the merge base, and, from round 2

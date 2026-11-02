@@ -35,8 +35,8 @@ applying it produces the intended machine state.
   - `phoenix/` — `phoenix.js`, deployed as `~/.phoenix.js`.
   - `alacritty/` — `alacritty.toml`, deployed as
     `~/.config/alacritty/alacritty.toml`.
-  - `claude/` — `agents/*.md`, `commands/*.md` and `skills/<name>/`, wired
-    via `programs.claude-code.agents`/`.commands`/`.skills`, plus
+  - `claude/` — `agents/*.md` and `skills/<name>/` (including `ship`),
+    wired via `programs.claude-code.agents`/`.skills`, plus
     `agent-state-hook.sh`, built into the script behind
     `programs.claude-code.settings.hooks`, and `statusline.sh`, built into
     the script behind `programs.claude-code.settings.statusLine`.

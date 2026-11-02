@@ -118,8 +118,8 @@ tests, type check and linters again.
 ## 7. Review
 
 Run the new commits (the diff since the head before step 6) through a
-review loop with the `review-pr` skill, exactly as `/ship` step 7 and
-its *Review loops* section describe, including the 10-round abort. Pass
+review loop with the `review-pr` skill, exactly as `/ship` step 8 and
+its *Review loops* section describe, including its abort rules. Pass
 the head before step 6 as the diff base, and the comments being
 addressed as the intent, so the review checks the fixes actually answer
 them.
