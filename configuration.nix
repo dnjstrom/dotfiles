@@ -196,11 +196,12 @@ in
         { app = "/Applications/Linear.app"; }
         { app = "/Applications/Figma.app"; }
         { app = "/Applications/Claude.app"; }
-        # Safari web apps (File > Add to Dock in Safari on meet.google.com /
-        # messenger.com), not cask-managed. Must be recreated manually if
-        # these paths are missing.
-        { app = "/Users/daniel/Applications/Google Meet.app"; }
-        { app = "/Users/daniel/Applications/Messenger.app"; }
+        # Chrome web apps (⋮ > Cast, save, and share > Install page as app…
+        # in Chrome on meet.google.com / messenger.com), not cask-managed.
+        # Must be recreated manually if these paths are missing. Chrome
+        # rather than Safari web apps, which launch stray Safari windows.
+        { app = "/Users/daniel/Applications/Chrome Apps.localized/Google Meet.app"; }
+        { app = "/Users/daniel/Applications/Chrome Apps.localized/Messenger.app"; }
         { app = "/Applications/Element.app"; }
         { app = "/Applications/Spotify.app"; }
       ];
