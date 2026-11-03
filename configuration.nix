@@ -342,6 +342,7 @@ in
         address-pr-comments = ./claude/skills/address-pr-comments;
         write-pr-description = ./claude/skills/write-pr-description;
         cleanup = ./claude/skills/cleanup;
+        explain = ./claude/skills/explain;
       };
       lspServers = {
         # Bare command on purpose: ty is provided per project by .envrc, so
