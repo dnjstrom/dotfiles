@@ -15,9 +15,18 @@ so no status updates are ever posted by hand.
 
 The plan file (native plan mode's) is the pipeline's record. It starts
 with a short **State** section: the current step and loop round, what
-has been approved, the stack or branches, and any sub-issues and PR
-URLs. Update it at every step, and hand the plan file's path, not a
+has been approved, the stack or branches, any sub-issues and PR URLs,
+and the **Decisions taken** and deviations to raise at the next
+checkpoint. Update it at every step, and hand the plan file's path, not a
 pasted copy, to every subagent and skill that needs the plan.
+
+Daniel is asked things at exactly two checkpoints: when the plan is
+ready (step 5) and when the draft PRs are pushed with CI green (step 9).
+Everything between runs unattended. Don't stop to ask or confirm in
+between; when a question comes up, take the recommended option, record
+it under **Decisions taken** in the State section, and raise it at the
+next checkpoint. The only reasons to stop early are listed in steps 6
+and 8 and in *Review loops*.
 
 1. **Research** — first look for existing work: for dema, `dex ls` for a
    stack named after the ticket; elsewhere, a branch named after it
@@ -33,15 +42,10 @@ pasted copy, to every subagent and skill that needs the plan.
      branch's ref if there is one, otherwise `origin/<default>`. Check
      the primer's "Code researched" section matches before moving on.
    - Then read the key files the primer cites yourself before planning.
-2. **Clarify** — collect the primer's open questions and contradictions,
-   plus any decision the plan would otherwise have to assume (scope, edge
-   cases, error handling, backward compatibility). Ask at most five, with
-   `AskUserQuestion`, each with a recommended option. If nothing is open,
-   say so and move on.
-3. **Workspace** — follow [workspace.md](workspace.md). If the session is
+2. **Workspace** — follow [workspace.md](workspace.md). If the session is
    in plan mode, which blocks creating it, do this step right after
-   approval in step 6 instead.
-4. **Plan** — in native plan mode, write the implementation plan to the
+   approval in step 5 instead.
+3. **Plan** — in native plan mode, write the implementation plan to the
    plan file. Do not start implementing yet. The plan states:
    - the phases, or, if the work is best shipped as several PRs, the PRs
      in merge order, each with its scope and what it depends on
@@ -51,76 +55,101 @@ pasted copy, to every subagent and skill that needs the plan.
      to exercise in the running app), and the test cases to add
    - for a large or contested change, the main alternative approach and
      why the plan doesn't take it
-5. **Validate** — run the plan through a review loop (see *Review loops*
+   - **Open questions**: the primer's open questions and contradictions,
+     plus any decision the plan would otherwise have to assume (scope,
+     edge cases, error handling, backward compatibility), each with a
+     recommended option. Write the plan assuming the recommendations.
+4. **Validate** — run the plan through a review loop (see *Review loops*
    below) with the `plan-validator` subagent, still in plan mode. A round
    requests a major change when its verdict is "needs revision" or "needs
    more research"; revise the plan (doing the extra research if asked)
-   and validate again. Report each round's verdict, assumptions, risks,
-   and missing decisions plainly.
-6. **Pause for approval** — present the (possibly revised) plan with
-   `ExitPlanMode` and stop. Do not implement until it's explicitly
-   approved. If there is no Linear ticket, first invoke `admin` to draft
-   one; if the plan splits the work into several PRs, have it draft one
-   sub-issue of the ticket per PR. Present the drafts with the plan. Once
-   the plan and drafts are approved, re-invoke `admin` in send mode to
-   create them, and use each one as its PR's issue, and its Linear branch
-   name as the PR's branch, from then on. Skip the ticket only if Daniel
-   declines it.
-7. **Implement** — work through the plan phase by phase:
+   and validate again. Missing decisions it raises go into the plan's
+   Open questions rather than to Daniel. Report each round's verdict,
+   assumptions, risks, and missing decisions plainly.
+5. **Checkpoint: plan** — the first of the two checkpoints.
+   - If there is no Linear ticket, invoke `admin` to draft one; if the
+     plan splits the work into several PRs, have it draft one sub-issue
+     of the ticket per PR.
+   - Ask the plan's Open questions with `AskUserQuestion`, at most five,
+     each with its recommended option first. Fold the answers into the
+     plan; if one changes the plan materially, rerun step 4 before
+     going on.
+   - Present the plan and the ticket drafts with `ExitPlanMode` and stop.
+     Do not implement until it's explicitly approved.
+   Approval covers everything up to the next checkpoint: creating the
+   drafted tickets, implementing, reviewing, pushing the branches, opening
+   draft PRs and fixing CI. Once approved, re-invoke `admin` in send mode
+   to create the tickets, and use each one as its PR's issue, and its
+   Linear branch name as the PR's branch, from then on. Skip the ticket
+   only if Daniel declines it.
+6. **Implement** — work through the plan phase by phase:
    - For several PRs, one branch per PR, named after its sub-issue's
-     Linear branch name and stacked in merge order with `gh stack`. Steps 7–9 run per PR, in merge order.
+     Linear branch name and stacked in merge order with `gh stack`.
+     Steps 6–8 run per PR, in merge order.
    - Write or extend tests alongside the code, test first where the
      behaviour is testable.
    - After each phase, run its automated criteria and report the commands
      and their results. A phase is done only on that fresh evidence, never
      on a subagent's say-so. Then commit, in small commits with short
      imperative messages matching `git log`.
-   - If the code contradicts the plan, or the plan turns out wrong, stop
-     and show the deviation. A material change goes back through step 5
-     and approval; never absorb it silently.
+   - If the code contradicts the plan, or the plan turns out wrong, record
+     the deviation in the State section. A small one (a detail the plan
+     didn't pin down, a different helper or file) is handled and raised at
+     step 9. A material one (a change of approach, scope or behaviour
+     Daniel would expect to sign off on) stops the pipeline: show it,
+     take it back through step 4, and wait for approval.
    - Before the review: `git fetch`, merge `origin/<default>` (merge, not
      rebase, as `address-pr-comments` does), and rerun the automated
      criteria. Then check the manual criteria in the running app (the
      `dex` skill for dema, otherwise the `run` skill). If that isn't
-     possible, say so.
-8. **Review** — run the branch through a review loop, each round a run
+     possible, record why for step 9.
+7. **Review** — run the branch through a review loop, each round a run
    of the `review-pr` skill in local mode (see *Called from a review
-   loop* in its `local-mode.md`), passing the round number, the plan file, and from round 2
-   on the previous round's findings. A round requests a major change
-   when it reports any blockers (verdict "net-positive with required
-   fixes" or "needs rework"); fix them and review again. Apply agreed
-   suggestions along the way, but suggestions alone don't trigger
-   another round. Report blockers and suggestions each round.
-9. **Pause for manual review, then push** — present the final
-   diff/summary and stop. Do not run `git push`, do not force-push, and
-   do not create or update a GitHub PR until this has been explicitly
-   approved. This applies regardless of permission mode and even if
-   earlier steps ran unattended — nothing reaches the remote before this
-   checkpoint. Once approved:
+   loop* in its `local-mode.md`), passing the round number, the plan
+   file, and from round 2 on the previous round's findings. A round
+   requests a major change when it reports any blockers (verdict
+   "net-positive with required fixes" or "needs rework"); fix them and
+   review again. Apply suggestions that fit the plan along the way, and
+   record the rest for step 9; suggestions alone don't trigger another
+   round. Report blockers and suggestions each round.
+8. **Push and open draft PRs** — no pause here; the plan approval covers
+   it.
    - Check the branch is the issue's Linear branch name. If it isn't
      (e.g. an existing branch was reused), put the issue ID in the PR
      description so the integration still links it.
    - `git push -u`, then open a draft PR with `gh pr create --draft`,
-     its body written with the `write-pr-description` skill. Never mark it
-     ready.
+     its body written with the `write-pr-description` skill. Never
+     force-push and never mark the PR ready.
    - Watch CI with `gh pr checks --watch`. If a check fails because of
-     the change, fix it, rerun the automated criteria, push again (the
-     approval covers fixes for CI), and report what changed.
-10. **Sync** — invoke `admin` to draft the PR description update (what
-    was actually built, remaining to-dos) and any follow-up tickets. A
-    Linear comment is drafted only when reading it would change what
-    someone does (a scope change, a decision affecting others, a blocker
-    or question for someone else); never status changes or progress
-    comments, which Linear's integration and the PR description cover. If
-    there's nothing for Linear, say so. Present
-    the draft in full and only re-invoke `admin` in send mode — with the
-    exact approved content — once it's explicitly approved. Nothing gets
-    posted to Linear or GitHub without that explicit sign-off, same as
-    the push gate above. Finally, offer the `request-review` skill.
+     the change, fix it, rerun the automated criteria, push again, and,
+     if the fix changes what the PR does, update its body with
+     `write-pr-description`. If a failure looks unrelated (flaky,
+     infrastructure), rerun it once; if it still fails, record it for
+     step 9. Stop early only if CI won't go green after three fix
+     attempts.
+9. **Checkpoint: draft PRs** — the second checkpoint, once every PR is
+   pushed and its CI is green (or the failure is recorded). Invoke
+   `admin` to draft any follow-up tickets and, only when reading it would
+   change what someone does (a scope change, a decision affecting
+   others, a blocker or question for someone else), a Linear comment;
+   never status changes or progress comments, which Linear's integration
+   and the PR description cover. Then present, in one message:
+   - each PR's URL and CI status
+   - what wasn't verified (manual criteria that couldn't be run,
+     unrelated CI failures)
+   - the deviations and Decisions taken from the State section, asking
+     about any Daniel may want changed with `AskUserQuestion`
+   - review suggestions left unapplied
+   - the `admin` drafts in full, or that there's nothing for Linear
+   Stop there. Daniel reviews the draft PRs and marks them ready. Only
+   re-invoke `admin` in send mode, with the exact approved content, once
+   its drafts are explicitly approved; nothing gets posted to Linear
+   without that sign-off. Changes Daniel asks for go back through steps
+   6–8. Finally, offer the `request-review` skill.
 
 ## Review loops
 
-Steps 5 and 8 loop between revising and re-reviewing until a round
+Steps 4 and 7 loop between revising and re-reviewing until a round
 requests no major changes. Count the rounds and say which one is running
 ("validation round 3"). Abort the pipeline if a 5th round still requests
 major changes, or earlier if a blocker or concern that an earlier round
@@ -134,6 +163,8 @@ to the next step. Tell the user why the work won't settle:
   and the plan want different things)
 - what would unblock it: a decision from the user, more research, or a
   smaller scope
+
+An aborted loop is one of the few early stops between the checkpoints.
 
 Give a short update at each numbered step. If a step doesn't apply (e.g. no
 Linear ticket exists for this work), say so explicitly rather than skipping

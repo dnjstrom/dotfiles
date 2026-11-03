@@ -403,11 +403,13 @@ in
       settings = {
         theme = "auto";
         permissions.defaultMode = "auto";
-        # Backs /ship's push gate with a prompt that survives compaction and
-        # applies in every permission mode.
+        # Plain pushes and draft PRs run unattended (/ship pushes once the
+        # plan is approved); only history rewrites and marking a PR ready,
+        # which is Daniel's call, still prompt in every permission mode.
         permissions.ask = [
-          "Bash(git push:*)"
-          "Bash(gh pr create:*)"
+          "Bash(git push --force:*)"
+          "Bash(git push -f:*)"
+          "Bash(gh pr ready:*)"
         ];
         effortLevel = "high";
         # The dex plugin, served straight from the local checkout so it
