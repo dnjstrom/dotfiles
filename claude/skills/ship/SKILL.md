@@ -59,6 +59,13 @@ listed in steps 6 and 8 and in *Review loops*.
      to exercise in the running app), and the test cases to add
    - for a large or contested change, the main alternative approach and
      why the plan doesn't take it
+   - for a UI change (anything that changes what a user sees: pages,
+     components, styles, layout, copy, UI states), a **Design** section:
+     the screens and states affected (including loading, empty, error
+     and long content), the Figma design if the ticket or primer links
+     one (otherwise say there is none), the design-system components
+     and patterns to reuse (for dema-app, its `design-ui` skill and
+     `docs/design/`), and the before/after screenshot cases to capture
    - **Open questions**: the primer's open questions and contradictions,
      plus any decision the plan would otherwise have to assume (scope,
      edge cases, error handling, backward compatibility), each with a
@@ -94,6 +101,10 @@ listed in steps 6 and 8 and in *Review loops*.
      Steps 6–8 run per PR, in merge order.
    - Write or extend tests alongside the code, test first where the
      behaviour is testable.
+   - For a UI change, capture the **before** screenshots of each case in
+     the Design section before editing, following the repo's
+     visual-evidence workflow (dema-app: its `frontend-visual-evidence`
+     skill), and the matching **after** ones once the phase works.
    - After each phase, run its automated criteria and report the commands
      and their results. A phase is done only on that fresh evidence, never
      on a subagent's say-so. Then commit, in small commits with short
@@ -108,24 +119,31 @@ listed in steps 6 and 8 and in *Review loops*.
      rebase, as `address-pr-comments` does), and rerun the automated
      criteria. Then check the manual criteria in the running app (the
      `dex` skill for dema, otherwise the `run` skill). If that isn't
-     possible, record why for step 9.
+     possible, record why for step 9. For a UI change, leave the app
+     running for the review.
 7. **Review** — run the branch through a review loop, each round a run
    of the `review-pr` skill in local mode (see *Called from a review
    loop* in its `local-mode.md`), passing the round number, the plan
-   file, and from round 2 on the previous round's findings. A round
+   file, from round 2 on the previous round's findings, and for a UI
+   change the running app's URL (with how to sign in) and the screenshot
+   folder, so its design reviewer reviews the rendered UI. A round
    requests a major change when it reports any blockers (verdict
    "net-positive with required fixes" or "needs rework"); fix them and
    review again. Apply suggestions that fit the plan along the way, and
    record the rest for step 9; suggestions alone don't trigger another
-   round. Report blockers and suggestions each round.
+   round. Report blockers and suggestions each round. After fixes that
+   change the UI, recapture the affected **after** screenshots.
 8. **Push and open draft PRs** — no pause here; the plan approval covers
    it.
    - Check the branch is the issue's Linear branch name. If it isn't
      (e.g. an existing branch was reused), put the issue ID in the PR
      description so the integration still links it.
    - `git push -u`, then open a draft PR with `gh pr create --draft`,
-     its body written with the `write-pr-description` skill. Never
-     force-push and never mark the PR ready.
+     its body written with the `write-pr-description` skill. For a UI
+     change, add the current before/after screenshots as the repo's
+     visual-evidence workflow describes; leave its Linear update to the
+     `admin` drafts in step 9. Never force-push and never mark the PR
+     ready.
    - Watch CI with `gh pr checks --watch`. If a check fails because of
      the change, fix it, rerun the automated criteria, push again, and,
      if the fix changes what the PR does, update its body with
@@ -141,6 +159,10 @@ listed in steps 6 and 8 and in *Review loops*.
    never status changes or progress comments, which Linear's integration
    and the PR description cover. Then present, in one message:
    - each PR's URL and CI status
+   - for a UI change, the before/after screenshots per case (their
+     paths, and that they're in the PR body), and the design review's
+     unapplied suggestions, asking Daniel to sign off on the visuals
+     with `AskUserQuestion`
    - what wasn't verified (manual criteria that couldn't be run,
      unrelated CI failures)
    - the deviations and Decisions taken from the State section, asking

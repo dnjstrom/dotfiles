@@ -125,6 +125,12 @@ its area, not only when it clearly does.
 - **Data and compatibility reviewer:** schema or migration files, ORM
   models, API request/response types, queue or event payloads, shared
   contracts between services, or config and feature-flag defaults.
+- **Design reviewer:** changes to what a user sees: pages, components,
+  styles, layout, user-facing copy, or UI states. Give it the running
+  app's URL and how to sign in, and any before/after screenshots, when
+  the caller passes them or the PR body has them. In PR mode, don't
+  start a stack for it: without a running app it reviews the code and
+  the PR's screenshots, and says so.
 
 While they run, tell the user what each reviewer covers. Don't predict
 results.
@@ -211,6 +217,9 @@ Treat reviewer output as claims, not facts. Before drafting comments:
   - real bugs
   - gaps between the PR and its stated intent
   - misleading user-facing behaviour
+  - visible UI defects: broken layout, missing loading, empty or error
+    states, inaccessible controls, or departures from the linked design
+    or the repo's design system
   - security or privacy leaks
   - unverified risky assumptions (phrase these as questions)
   - meaningful test gaps

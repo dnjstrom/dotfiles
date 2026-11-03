@@ -12,6 +12,7 @@ Pass the sections as written; don't paraphrase them.
 - Architecture reviewer
 - Security reviewer
 - Data and compatibility reviewer
+- Design reviewer
 - Refuter
 
 ## Shared brief
@@ -156,6 +157,45 @@ there's a concrete, reachable exploit.
   data?
 - Defaults for new fields, flags and config, and what happens to
   existing rows or tenants.
+
+## Design reviewer
+
+`general-purpose`. Only when triggered (see step 2). Reviews the UI as a
+user meets it, not just the code that draws it.
+
+- Read the repo's design guidance first (for dema-app: the `design-ui`,
+  `copywriting` and `design-system-development` skills under
+  `.claude/skills/` and `docs/design/`), and the Figma design if the
+  intent links one (Figma MCP `get_screenshot`). Load the
+  `claude-in-chrome` skill and its browser tools in one go.
+- With a running app, open every affected screen in a new tab and work
+  through it: each state the change touches (loading, empty, error, long
+  or missing data), the interactions, a narrow and a wide viewport, and
+  dark mode where the app has it. Compare against the before
+  screenshots for unintended changes. For dema stacks, sign in with the
+  URL you're given and leave dex's cog button and issue chip out of the
+  review. Don't change data beyond what the flow under review needs.
+- Check:
+  - fit with the design system: its components, tokens and layout
+    patterns rather than bespoke ones, and consistency with neighbouring
+    screens
+  - match with the Figma design, where there is one
+  - hierarchy, alignment, spacing and density; overflow, truncation and
+    wrapping
+  - feedback on actions: pending, disabled, success and failure states,
+    and confirmation for destructive actions
+  - accessibility: keyboard reach and focus order, visible focus, labels
+    and accessible names, contrast
+  - copy: clear, consistent with the app's terminology, per the repo's
+    copy guidance
+- A finding seen in the rendered UI is `reproduced`. Name the screen and
+  state in `trigger`, point `file`/`line` at the code responsible, and
+  save a screenshot of it to the scratchpad and cite its path in
+  `consequence`. Without a running app, findings are `confirmed` or
+  `inferred` from the code and screenshots.
+- Taste alone isn't a finding: tie each one to the design, the design
+  system, a guidance rule, consistency with existing screens, or a
+  concrete usability problem.
 
 ## Refuter
 
