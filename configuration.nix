@@ -341,6 +341,7 @@ in
         request-review = ./claude/skills/request-review;
         address-pr-comments = ./claude/skills/address-pr-comments;
         write-pr-description = ./claude/skills/write-pr-description;
+        cleanup = ./claude/skills/cleanup;
       };
       lspServers = {
         # Bare command on purpose: ty is provided per project by .envrc, so
@@ -400,6 +401,19 @@ in
         below `~/Dema.ai`. Stack-scoped commands pick the stack from the
         cwd, so run them from the stack's folder
         (`~/Dema.ai/workspaces/<stack>`) or pass `--stack <name>`.
+
+        # tmux window
+
+        When starting work in a fresh session inside tmux (`$TMUX_PANE`
+        set), name the session's window after its topic once the topic is
+        clear, but only if the window still has its default name. A
+        window that was never renamed has no window-local
+        `automatic-rename` setting:
+        `tmux show-window-options -t "$TMUX_PANE" automatic-rename`
+        prints nothing. If it prints anything, leave the name alone. Name
+        it with `tmux rename-window -t "$TMUX_PANE" '<name>'`. Keep the
+        name short and memorable, 1–2 words that describe the topic
+        (e.g. "Sentry noise", "dex previews").
       '';
       settings = {
         theme = "auto";
