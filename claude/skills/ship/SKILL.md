@@ -20,13 +20,17 @@ and the **Decisions taken** and deviations to raise at the next
 checkpoint. Update it at every step, and hand the plan file's path, not a
 pasted copy, to every subagent and skill that needs the plan.
 
-Daniel is asked things at exactly two checkpoints: when the plan is
-ready (step 5) and when the draft PRs are pushed with CI green (step 9).
-Everything between runs unattended. Don't stop to ask or confirm in
-between; when a question comes up, take the recommended option, record
-it under **Decisions taken** in the State section, and raise it at the
-next checkpoint. The only reasons to stop early are listed in steps 6
-and 8 and in *Review loops*.
+Daniel reviews and approves at two checkpoints: when the plan is ready
+(step 5) and when the draft PRs are pushed with CI green (step 9).
+Between them, don't stop for approvals or confirmations. Questions are
+different: ask rather than assume when the answer would change what
+gets built in a way Daniel would notice reviewing the PR (behaviour,
+scope, an interface, data or migrations) and the code, primer, ticket
+and repo conventions don't settle it. Settle everything else yourself
+and record it under **Decisions taken** in the State section, to raise
+at the next checkpoint. Batch questions so the work stops once, not per
+question. Besides these questions, the only reasons to stop early are
+listed in steps 6 and 8 and in *Review loops*.
 
 1. **Research** — first look for existing work: for dema, `dex ls` for a
    stack named after the ticket; elsewhere, a branch named after it
@@ -58,7 +62,8 @@ and 8 and in *Review loops*.
    - **Open questions**: the primer's open questions and contradictions,
      plus any decision the plan would otherwise have to assume (scope,
      edge cases, error handling, backward compatibility), each with a
-     recommended option. Write the plan assuming the recommendations.
+     recommended option and whether it's worth asking (see above). Write
+     the plan assuming the recommendations.
 4. **Validate** — run the plan through a review loop (see *Review loops*
    below) with the `plan-validator` subagent, still in plan mode. A round
    requests a major change when its verdict is "needs revision" or "needs
@@ -70,10 +75,11 @@ and 8 and in *Review loops*.
    - If there is no Linear ticket, invoke `admin` to draft one; if the
      plan splits the work into several PRs, have it draft one sub-issue
      of the ticket per PR.
-   - Ask the plan's Open questions with `AskUserQuestion`, at most five,
-     each with its recommended option first. Fold the answers into the
-     plan; if one changes the plan materially, rerun step 4 before
-     going on.
+   - Ask the Open questions worth asking with `AskUserQuestion`, at
+     most five, each with its recommended option first. List the rest
+     with the assumption taken, so Daniel can still overrule any. Fold
+     the answers into the plan; if one changes the plan materially,
+     rerun step 4 before going on.
    - Present the plan and the ticket drafts with `ExitPlanMode` and stop.
      Do not implement until it's explicitly approved.
    Approval covers everything up to the next checkpoint: creating the
