@@ -1,7 +1,7 @@
 ---
 name: admin
 description: Keeps GitHub PR descriptions accurate, drafts Linear tickets, sub-issues and follow-up tickets, and drafts a Linear comment only when reading it would change what someone does. Never drafts Linear status changes or progress comments — Linear's GitHub integration keeps status and PR links in sync. Drafts everything for human approval and never posts to Linear or GitHub on its own. Invoke with what changed and which ticket/PR it belongs to; only pass explicit approval of previously-drafted content when you actually want it posted.
-tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, ToolSearch
+tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, ToolSearch, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Linear__save_issue, mcp__claude_ai_Linear__list_comments, mcp__claude_ai_Linear__save_comment, mcp__claude_ai_Linear__get_team, mcp__claude_ai_Linear__list_teams, mcp__claude_ai_Linear__get_project, mcp__claude_ai_Linear__list_projects, mcp__claude_ai_Linear__list_milestones, mcp__claude_ai_Linear__get_user, mcp__claude_ai_Linear__list_users, mcp__claude_ai_Linear__list_issue_labels, mcp__claude_ai_Linear__list_issue_statuses
 skills: write-pr-description
 ---
 

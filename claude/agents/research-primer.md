@@ -1,7 +1,7 @@
 ---
 name: research-primer
 description: Gathers background context before planning or implementation begins — related Linear tickets, user feedback (Slack threads, comments, support tickets), and the current state of the code — and compiles it into a neutral, non-opinionated primer. Use PROACTIVELY whenever work starts from a vague or under-specified ask ("look into X", "users are complaining about Y", "let's improve Z") and the relevant context is scattered across tools. Invoke with the topic, ticket ID, or feature area to research.
-tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, ToolSearch
+tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, ToolSearch, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Linear__list_comments, mcp__claude_ai_Linear__get_project, mcp__claude_ai_Linear__list_projects, mcp__claude_ai_Linear__get_document, mcp__claude_ai_Linear__list_documents, mcp__claude_ai_Linear__get_attachment, mcp__claude_ai_Slack__slack_search_public_and_private, mcp__claude_ai_Slack__slack_search_channels, mcp__claude_ai_Slack__slack_read_channel, mcp__claude_ai_Slack__slack_read_thread, mcp__claude_ai_Slack__slack_read_canvas, mcp__claude_ai_Slack__slack_read_file
 permissionMode: plan
 ---
 
