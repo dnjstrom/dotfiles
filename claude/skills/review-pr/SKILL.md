@@ -290,8 +290,8 @@ the user, in this order:
 - the path of the draft file
 
 Ask whether to post, naming the recommended review event in the
-question: "Approve the PR?", "Post the 3 comments?", or "Post the 3
-comments as Request changes?". A yes posts exactly that.
+question: "Approve the PR?", "Post the 3 comments?", or "Reject with 3
+comments?" (posted as Request changes). A yes posts exactly that.
 
 ## 5. Post (only after explicit approval, never for a self-review)
 
