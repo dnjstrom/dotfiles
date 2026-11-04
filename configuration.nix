@@ -582,7 +582,6 @@ in
 
       # Declarative replacement for TPM.
       plugins = with pkgs.tmuxPlugins; [
-        yank
         open
         vim-tmux-navigator
         tmux-fzf # prefix + F: fuzzy-manage sessions/windows/panes
