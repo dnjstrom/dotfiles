@@ -267,19 +267,21 @@ check their anchors as described in [posting.md](posting.md). Then show
 the user, in this order:
 
 - **Recommendation,** as the first line, in bold, so Daniel can see at a
-  glance whether to approve:
-  `**Recommendation: <Approve | Approve after fixes | Request changes>**`
+  glance what to do with the PR:
+  `**Recommendation: <Approve | Comment | Request changes>**`
   followed by a one-sentence reason naming the comments that drive it.
-  - **Approve:** no comment needs a change before merge.
-  - **Approve after fixes:** some comments should be fixed, but none is
-    serious enough to block the PR, and the fixes don't need another
-    review.
-  - **Request changes:** any verified blocker or major finding, an
-    architecture verdict of "needs rework", or an open question whose
-    answer could reveal one (name the question).
+  These match how Daniel reviews:
+  - **Approve:** no comments survived step 3. Approve with no comments
+    and no body.
+  - **Comment:** the usual outcome when comments survived. Post them
+    without approving or rejecting.
+  - **Request changes:** rare. Only when the PR is clearly faulty or
+    dangerous: it would lose or corrupt data, open a security hole,
+    break production, or the architecture verdict is "needs rework".
+    Blocker or major findings alone don't qualify if they're ordinary
+    fixes the author will make anyway.
   Base it on the findings that survived step 3 and the architecture
-  verdict, not on the dropped ones. It only informs Daniel's decision;
-  it doesn't change the review event that gets posted.
+  verdict, not on the dropped ones.
 - the draft as a compact table (file:line → point, severity, and how it
   was established: reproduced, confirmed or question)
 - the dropped and held-back list from step 3
@@ -287,8 +289,9 @@ the user, in this order:
   what change), or left open (and why)
 - the path of the draft file
 
-Ask whether to post, and repeat the recommendation in that question
-(e.g. "Recommendation: Request changes. Post the 3 comments?").
+Ask whether to post, naming the recommended review event in the
+question: "Approve the PR?", "Post the 3 comments?", or "Post the 3
+comments as Request changes?". A yes posts exactly that.
 
 ## 5. Post (only after explicit approval, never for a self-review)
 

@@ -66,11 +66,12 @@ allows only one), or if any anchor is invalid. Otherwise it posts one
 review with no body and prints its URL. Use `--dry-run` to print the
 payload without posting.
 
-- `--event`: `COMMENT` (default). Use `APPROVE` or `REQUEST_CHANGES`
-  only if Daniel explicitly asked for that in this conversation. Never
-  pick one yourself: the recommendation from step 4 informs Daniel but
-  doesn't set the event. If GitHub insists on a body (e.g. for
-  `REQUEST_CHANGES`), ask the user what to put there.
+- `--event`: `COMMENT` (default). Use `APPROVE` (with an empty
+  `comments` list) or `REQUEST_CHANGES` only if Daniel said yes to a
+  question naming that event (step 4) or asked for it in this
+  conversation. Never post an event Daniel didn't confirm. If GitHub
+  insists on a body (e.g. for `REQUEST_CHANGES`), ask the user what to
+  put there.
 - **Head moved:** re-check that each comment still applies at the new
   head, update `commit_id` and the anchors, and run it again.
 - **Pending review exists:** ask the user how to proceed.
