@@ -264,10 +264,22 @@ edit anything unasked.
 
 **Someone else's PR:** write the inline comments and the draft file and
 check their anchors as described in [posting.md](posting.md). Then show
-the user:
+the user, in this order:
 
-- the overall verdict (from the architecture reviewer and your own
-  read), to inform Daniel's own approve/reject decision
+- **Recommendation,** as the first line, in bold, so Daniel can see at a
+  glance whether to approve:
+  `**Recommendation: <Approve | Approve after fixes | Request changes>**`
+  followed by a one-sentence reason naming the comments that drive it.
+  - **Approve:** no comment needs a change before merge.
+  - **Approve after fixes:** some comments should be fixed, but none is
+    serious enough to block the PR, and the fixes don't need another
+    review.
+  - **Request changes:** any verified blocker or major finding, an
+    architecture verdict of "needs rework", or an open question whose
+    answer could reveal one (name the question).
+  Base it on the findings that survived step 3 and the architecture
+  verdict, not on the dropped ones. It only informs Daniel's decision;
+  it doesn't change the review event that gets posted.
 - the draft as a compact table (file:line → point, severity, and how it
   was established: reproduced, confirmed or question)
 - the dropped and held-back list from step 3
@@ -275,7 +287,8 @@ the user:
   what change), or left open (and why)
 - the path of the draft file
 
-Ask whether to post.
+Ask whether to post, and repeat the recommendation in that question
+(e.g. "Recommendation: Request changes. Post the 3 comments?").
 
 ## 5. Post (only after explicit approval, never for a self-review)
 

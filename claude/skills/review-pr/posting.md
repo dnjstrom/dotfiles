@@ -68,7 +68,8 @@ payload without posting.
 
 - `--event`: `COMMENT` (default). Use `APPROVE` or `REQUEST_CHANGES`
   only if Daniel explicitly asked for that in this conversation. Never
-  suggest or pick one yourself. If GitHub insists on a body (e.g. for
+  pick one yourself: the recommendation from step 4 informs Daniel but
+  doesn't set the event. If GitHub insists on a body (e.g. for
   `REQUEST_CHANGES`), ask the user what to put there.
 - **Head moved:** re-check that each comment still applies at the new
   head, update `commit_id` and the anchors, and run it again.
