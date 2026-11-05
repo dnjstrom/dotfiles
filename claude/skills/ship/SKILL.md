@@ -157,7 +157,8 @@ listed in steps 6 and 8 and in *Review loops*.
    change what someone does (a scope change, a decision affecting
    others, a blocker or question for someone else), a Linear comment;
    never status changes or progress comments, which Linear's integration
-   and the PR description cover. Then present, in one message:
+   and the PR description cover. Run the `explain` skill on the ticket
+   (or the PR URLs when there's no ticket). Then present, in one message:
    - each PR's URL and CI status
    - for a UI change, the before/after screenshots per case (their
      paths, and that they're in the PR body), and the design review's
@@ -169,6 +170,7 @@ listed in steps 6 and 8 and in *Review loops*.
      about any Daniel may want changed with `AskUserQuestion`
    - review suggestions left unapplied
    - the `admin` drafts in full, or that there's nothing for Linear
+   - the `explain` output, as it came
    Stop there. Daniel reviews the draft PRs and marks them ready. Only
    re-invoke `admin` in send mode, with the exact approved content, once
    its drafts are explicitly approved; nothing gets posted to Linear
