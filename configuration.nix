@@ -195,6 +195,7 @@ in
         { app = "/System/Applications/Mail.app"; }
         { app = "/System/Applications/Calendar.app"; }
         { app = "/Applications/Linear.app"; }
+        { app = "/Applications/Obsidian.app"; }
         { app = "/Applications/Figma.app"; }
         { app = "/Applications/Claude.app"; }
         # Chrome web apps (⋮ > Cast, save, and share > Install page as app…
