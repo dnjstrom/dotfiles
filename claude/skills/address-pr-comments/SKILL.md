@@ -264,10 +264,11 @@ thread, or push), then run it again. A rerun posts only what's missing.
   CI), and report what changed.
 - If the fixes changed behaviour the PR description states, have `admin`
   draft the smallest correction, and post it only once Daniel approves.
-- If the PR isn't a draft and a reviewer requested changes, offer to
-  re-request their review (`gh pr edit --add-reviewer <login>`). Never
-  mark a draft ready.
+- If the PR isn't a draft, re-request review from every human reviewer
+  whose comments were addressed (`gh pr edit --add-reviewer <login>`),
+  whether their review requested changes or only commented. Skip bots.
+  Never mark a draft ready.
 
 Finish with a summary: the comments addressed per outcome, the commits
 pushed, the tickets created, the threads resolved and those left open,
-CI's result, and links to the replies.
+CI's result, the reviewers re-requested, and links to the replies.
