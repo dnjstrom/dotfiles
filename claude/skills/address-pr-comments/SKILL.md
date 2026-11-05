@@ -202,8 +202,8 @@ and push again. Report the pushed commits.
 
 ## 9. Reply
 
-Have `admin` create the approved follow-up tickets (send mode, with the
-exact approved drafts) so replies can link them.
+Create the approved follow-up tickets yourself with the Linear tools,
+exactly as `admin` drafted them, so replies can link them.
 
 Fill in each item's `commit` or `ticket` and final `reply`. Then run
 Collect again with `--state` and triage anything new or edited since step

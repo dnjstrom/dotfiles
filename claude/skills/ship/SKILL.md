@@ -97,10 +97,11 @@ listed in steps 6 and 8 and in *Review loops*.
      Do not implement until it's explicitly approved.
    Approval covers everything up to the next checkpoint: creating the
    drafted tickets, implementing, reviewing, pushing the branches, opening
-   draft PRs and fixing CI. Once approved, re-invoke `admin` in send mode
-   to create the tickets, quoting Daniel's answer to the ticket question,
-   and use each one as its PR's issue, and its Linear branch name as the
-   PR's branch, from then on. Skip the ticket only if Daniel declines it.
+   draft PRs and fixing CI. Once approved, create the tickets yourself
+   with the Linear tools, exactly as `admin` drafted them; `admin` only
+   drafts. Use each one as its PR's issue, and its Linear branch name as
+   the PR's branch, from then on. Skip the ticket only if Daniel declines
+   it.
 6. **Implement** — work through the plan phase by phase:
    - For several PRs, one branch per PR, named after its sub-issue's
      Linear branch name and stacked in merge order with `gh stack`.
@@ -177,10 +178,10 @@ listed in steps 6 and 8 and in *Review loops*.
    - review suggestions left unapplied
    - the `admin` drafts in full, or that there's nothing for Linear
    - the `explain` output, as it came
-   Stop there. Daniel reviews the draft PRs and marks them ready. Only
-   re-invoke `admin` in send mode, with the exact approved content, once
-   its drafts are explicitly approved; nothing gets posted to Linear
-   without that sign-off. Changes Daniel asks for go back through steps
+   Stop there. Daniel reviews the draft PRs and marks them ready. Post
+   the `admin` drafts yourself, exactly as approved, only once they're
+   explicitly approved; nothing gets posted to Linear without that
+   sign-off. Changes Daniel asks for go back through steps
    6–8. Finally, offer the `request-review` skill.
 
 ## Review loops
