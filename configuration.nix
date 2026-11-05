@@ -113,6 +113,7 @@ in
       "conductor"
       "docker-desktop"
       "handy"
+      "obsidian"
     ];
   };
 
@@ -415,10 +416,28 @@ in
         it with `tmux rename-window -t "$TMUX_PANE" '<name>'`. Keep the
         name short and memorable, 1–2 words that describe the topic
         (e.g. "Sentry noise", "dex previews").
+
+        # Worklist and knowledge base
+
+        `~/notes` is Daniel's cross-project worklist and knowledge base,
+        an Obsidian vault that persists across sessions. Read
+        `~/notes/AGENTS.md` before editing it.
+
+        - When starting work, grep `~/notes/tasks` for a task matching
+          the topic (Linear ID, repo, keywords) and resume from its
+          `## Next`.
+        - Create a task when work will outlast the session; update its
+          status, `## Next` and `## Log` when something meaningful
+          happens and before the session ends.
+        - Record durable, non-obvious knowledge in `~/notes/kb`.
+        - Auto-memory stays for how to work in a given project; the
+          vault is for what is being worked on and what was learned.
       '';
       settings = {
         theme = "auto";
         permissions.defaultMode = "auto";
+        # The notes vault (see context above) is edited from any project.
+        permissions.additionalDirectories = [ "/Users/daniel/notes" ];
         # Plain pushes and draft PRs run unattended (/ship pushes once the
         # plan is approved); only history rewrites and marking a PR ready,
         # which is Daniel's call, still prompt in every permission mode.
