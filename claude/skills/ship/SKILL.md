@@ -87,14 +87,20 @@ listed in steps 6 and 8 and in *Review loops*.
      with the assumption taken, so Daniel can still overrule any. Fold
      the answers into the plan; if one changes the plan materially,
      rerun step 4 before going on.
+   - If `admin` drafted tickets, add a question to that same
+     `AskUserQuestion` call: "Create these N Linear tickets once the
+     plan is approved?", listing each title. Auto mode only lets
+     tickets be created on Daniel's own consent, and approving the plan
+     text doesn't count as that. If it already holds five questions,
+     move the least important one to the list of assumptions taken.
    - Present the plan and the ticket drafts with `ExitPlanMode` and stop.
      Do not implement until it's explicitly approved.
    Approval covers everything up to the next checkpoint: creating the
    drafted tickets, implementing, reviewing, pushing the branches, opening
    draft PRs and fixing CI. Once approved, re-invoke `admin` in send mode
-   to create the tickets, and use each one as its PR's issue, and its
-   Linear branch name as the PR's branch, from then on. Skip the ticket
-   only if Daniel declines it.
+   to create the tickets, quoting Daniel's answer to the ticket question,
+   and use each one as its PR's issue, and its Linear branch name as the
+   PR's branch, from then on. Skip the ticket only if Daniel declines it.
 6. **Implement** — work through the plan phase by phase:
    - For several PRs, one branch per PR, named after its sub-issue's
      Linear branch name and stacked in merge order with `gh stack`.
