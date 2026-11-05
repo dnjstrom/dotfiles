@@ -64,5 +64,6 @@ on, the previous round's findings. In that case:
   [reviewers.md](reviewers.md). Run the
   full set again only if the changes since the previous round go beyond
   fixing its findings.
-- Skip the offer to apply fixes at the end of step 4: return the
-  findings to the caller, which fixes them and starts the next round.
+- Skip the `explain` summary (step 2) and the offer to apply fixes at
+  the end of step 4: return the findings to the caller, which fixes
+  them and starts the next round.

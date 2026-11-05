@@ -133,7 +133,9 @@ its area, not only when it clearly does.
   the PR's screenshots, and says so.
 
 While they run, tell the user what each reviewer covers. Don't predict
-results.
+results. Then run the `explain` skill on the PR (its URL, or in local
+mode the branch's ticket or the branch) and keep its output for step
+4's summary. It's read-only, so it can run alongside the reviewers.
 
 ## 3. Verify and filter
 
@@ -257,7 +259,8 @@ Present in the terminal:
    open and why.
 3. **Suggestions,** each with file:line and a fix.
 4. **Assumptions, risks and missing decisions** the change surfaced.
-5. **Dropped** findings, from step 3, including any moot pending rework.
+5. **Summary:** the `explain` output from step 2, as it came.
+6. **Dropped** findings, from step 3, including any moot pending rework.
 
 Offer to apply fixes in the checkout the PR branch lives in, but don't
 edit anything unasked.
@@ -282,6 +285,8 @@ the user, in this order:
     fixes the author will make anyway.
   Base it on the findings that survived step 3 and the architecture
   verdict, not on the dropped ones.
+- **Summary:** the `explain` output from step 2, as it came, so Daniel
+  knows what the PR is for before reading the comments
 - the draft as a compact table (file:line → point, severity, and how it
   was established: reproduced, confirmed or question)
 - the dropped and held-back list from step 3
