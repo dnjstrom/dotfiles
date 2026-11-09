@@ -43,7 +43,8 @@ checks (`nix flake check`).
   - `claude/` — `agents/*.md` and `skills/<name>/` (including `ship`),
     wired via `programs.claude-code.agents`/`.skills`, plus
     `agent-state-hook.sh`, built into the script behind
-    `programs.claude-code.settings.hooks`, and `statusline.sh`, built into
+    `programs.claude-code.settings.hooks`, as is `notes-index.sh` (the
+    SessionStart hook indexing `~/notes`), and `statusline.sh`, built into
     the script behind `programs.claude-code.settings.statusLine`.
   - `ssh/` — `known_hosts`, referenced via `programs.ssh.settings.*
     .UserKnownHostsFile`.

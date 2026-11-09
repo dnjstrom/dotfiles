@@ -424,13 +424,20 @@ in
         an Obsidian vault that persists across sessions. Read
         `~/notes/AGENTS.md` before editing it.
 
-        - When starting work, grep `~/notes/tasks` for a task matching
-          the topic (Linear ID, repo, keywords) and resume from its
-          `## Next`.
+        Each session starts with an index of the vault: one line per
+        open task and kb note, from each note's `description`. Read
+        notes on demand, never the whole vault.
+
+        - When starting work, find the task matching the topic (Linear
+          ID, repo, keywords) in the index, or grep `~/notes/tasks` for
+          a done one, and resume from its `## Next`.
+        - Open a kb note when its index line is relevant to the work.
         - Create a task when work will outlast the session; update its
           status, `## Next` and `## Log` when something meaningful
           happens and before the session ends.
         - Record durable, non-obvious knowledge in `~/notes/kb`.
+        - Give every new note a `description`, and rewrite it when the
+          note's scope changes.
         - Auto-memory stays for how to work in a given project; the
           vault is for what is being worked on and what was learned.
       '';
@@ -475,7 +482,8 @@ in
         # needs-input/done flag from the previous turn before "running"
         # re-marks the pane active. The Subagent* hooks let Stop hold off on
         # "done" while background subagents are still running (see
-        # claude/agent-state-hook.sh).
+        # claude/agent-state-hook.sh). SessionStart puts an index of the notes
+        # vault into context (claude/notes-index.sh).
         hooks =
           let
             agentStateHook = pkgs.writeShellApplication {
@@ -488,6 +496,14 @@ in
                     "${tmuxAgentIndicator}/share/tmux-plugins/tmux-agent-indicator/scripts/agent-state.sh"
                   ]
                   (builtins.readFile ./claude/agent-state-hook.sh);
+            };
+            notesIndex = pkgs.writeShellApplication {
+              name = "claude-notes-index";
+              runtimeInputs = [
+                pkgs.gawk
+                pkgs.coreutils
+              ];
+              text = builtins.readFile ./claude/notes-index.sh;
             };
             hook = state: {
               hooks = [
@@ -507,6 +523,16 @@ in
             SubagentStart = [ (hook "subagent-start") ];
             SubagentStop = [ (hook "subagent-stop") ];
             Stop = [ (hook "done") ];
+            SessionStart = [
+              {
+                hooks = [
+                  {
+                    type = "command";
+                    command = "${notesIndex}/bin/claude-notes-index";
+                  }
+                ];
+              }
+            ];
           };
       };
     };
