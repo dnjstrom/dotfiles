@@ -24,9 +24,7 @@ def main():
     parser.add_argument("repo")
     parser.add_argument("number")
     parser.add_argument("draft")
-    parser.add_argument(
-        "--event", default="COMMENT", choices=["COMMENT", "APPROVE", "REQUEST_CHANGES"]
-    )
+    parser.add_argument("--event", default="COMMENT", choices=["COMMENT", "APPROVE"])
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 

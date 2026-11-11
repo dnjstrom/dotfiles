@@ -271,20 +271,15 @@ edit anything unasked.
 
 **Someone else's PR:** write the inline comments and the draft file and
 check their anchors as described in [posting.md](posting.md). Pick the
-recommendation, matching how Daniel reviews:
+recommendation. There are only two; never recommend or post Request
+changes, however serious the findings:
 
 - **Approve:** no comments survived step 3. Approve with no comments
   and no body.
-- **Comment:** the usual outcome when comments survived. Post them
+- **Comment:** comments survived. Post them as a comment review,
   without approving or rejecting.
-- **Request changes:** rare. Only when the PR is clearly faulty or
-  dangerous: it would lose or corrupt data, open a security hole, break
-  production, or the architecture verdict is "needs rework". Blocker or
-  major findings alone don't qualify if they're ordinary fixes the
-  author will make anyway.
 
-Base it on the findings that survived step 3 and the architecture
-verdict, not on the dropped ones.
+Base it on the findings that survived step 3, not on the dropped ones.
 
 If comments survived, go straight to step 5 without asking: Daniel has
 authorised posting review comments without reviewing them first. Show
@@ -295,7 +290,7 @@ The report, in this order:
 
 - **Recommendation,** as the first line, in bold, so Daniel can see at a
   glance what to do with the PR:
-  `**Recommendation: <Approve | Comment | Request changes>**`
+  `**Recommendation: <Approve | Comment>**`
   followed by a one-sentence reason naming the comments that drive it.
 - **Summary:** the short `explain` summary from step 2, so Daniel knows
   what the PR is for before reading the comments
@@ -312,8 +307,5 @@ The report, in this order:
 Post with `post_review.py` as described in [posting.md](posting.md):
 
 - **Comments survived:** post them right away as a `COMMENT` review.
-  If the recommendation is Request changes, still post as `COMMENT`,
-  then ask "Also request changes?" at the end of the report; turning
-  the review into a rejection stays Daniel's call.
 - **No comments:** post `APPROVE` only after Daniel says yes to
   "Approve the PR?".

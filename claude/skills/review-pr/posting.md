@@ -56,8 +56,8 @@ related:" if needed) and run it again until it passes.
 
 ## Post
 
-Comments are posted without asking. An approval or a rejection is
-posted only after Daniel confirms it (`SKILL.md` step 5).
+Comments are posted without asking. An approval is posted only after
+Daniel confirms it (`SKILL.md` step 5).
 
 ```sh
 python3 ~/.claude/skills/review-pr/scripts/post_review.py <owner/repo> <n> <draft.json> [--event COMMENT]
@@ -69,12 +69,10 @@ allows only one), or if any anchor is invalid. Otherwise it posts one
 review with no body and prints its URL. Use `--dry-run` to print the
 payload without posting.
 
-- `--event`: `COMMENT` (default). Use `APPROVE` (with an empty
-  `comments` list) or `REQUEST_CHANGES` only if Daniel said yes to a
-  question naming that event (steps 4–5) or asked for it in this
-  conversation. Never post an event Daniel didn't confirm. If GitHub
-  insists on a body (e.g. for `REQUEST_CHANGES`), ask the user what to
-  put there.
+- `--event`: `COMMENT` (default) or `APPROVE` (with an empty
+  `comments` list), the latter only if Daniel said yes to "Approve the
+  PR?" (steps 4–5) or asked for it in this conversation. Never post
+  `REQUEST_CHANGES`; the script doesn't accept it.
 - **Head moved:** re-check that each comment still applies at the new
   head, update `commit_id` and the anchors, and run it again.
 - **Pending review exists:** ask the user how to proceed.
