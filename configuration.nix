@@ -37,6 +37,7 @@ in
     reattach-to-user-namespace
     _1password-cli
 
+    imagemagick
     kubectl
     mosh
 
