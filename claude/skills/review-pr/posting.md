@@ -44,7 +44,7 @@ Write the draft to the scratchpad as `review-<n>.json`:
 }
 ```
 
-Then check every anchor before showing the draft:
+Then check every anchor before posting:
 
 ```sh
 python3 ~/.claude/skills/review-pr/scripts/check_anchors.py <owner/repo> <n> <draft.json>
@@ -54,7 +54,10 @@ It prints `OK`, or each invalid comment with the nearest valid lines.
 Move invalid comments to a valid line (adding "Not changed here, but
 related:" if needed) and run it again until it passes.
 
-## Post (only after explicit approval)
+## Post
+
+Comments are posted without asking. An approval or a rejection is
+posted only after Daniel confirms it (`SKILL.md` step 5).
 
 ```sh
 python3 ~/.claude/skills/review-pr/scripts/post_review.py <owner/repo> <n> <draft.json> [--event COMMENT]
@@ -68,7 +71,7 @@ payload without posting.
 
 - `--event`: `COMMENT` (default). Use `APPROVE` (with an empty
   `comments` list) or `REQUEST_CHANGES` only if Daniel said yes to a
-  question naming that event (step 4) or asked for it in this
+  question naming that event (steps 4–5) or asked for it in this
   conversation. Never post an event Daniel didn't confirm. If GitHub
   insists on a body (e.g. for `REQUEST_CHANGES`), ask the user what to
   put there.

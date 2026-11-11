@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context and architecture reviewers plus specialists, verifying every finding before drafting inline comments to post as one GitHub review on approval. Daniel's own PRs and local work get a stricter self-review, presented locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
+description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context and architecture reviewers plus specialists, verifying every finding before posting inline comments as one GitHub review without waiting for approval; a review with no comments waits for Daniel to approve the PR. Daniel's own PRs and local work get a stricter self-review, presented locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
 argument-hint: [PR URL | owner/repo#number | local branch | repo path]
 ---
 
@@ -133,9 +133,13 @@ its area, not only when it clearly does.
   the PR's screenshots, and says so.
 
 While they run, tell the user what each reviewer covers. Don't predict
-results. Then run the `explain` skill on the PR (its URL, or in local
-mode the branch's ticket or the branch) and keep its output for step
-4's summary. It's read-only, so it can run alongside the reviewers.
+results. Then invoke the `explain` skill with the Skill tool on the PR
+(its URL, or in local mode the branch's ticket or the branch), even
+when reviewing the PR yourself without agents. It's read-only, so it
+can run alongside the reviewers. From its output, keep a short summary
+for step 4: the goal, and what this PR changes towards it, in a few
+sentences. Add other PRs or what's not covered yet only when they
+matter for reviewing this one.
 
 ## 3. Verify and filter
 
@@ -239,7 +243,7 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     prebuilt components") — these are team discussions, not review
     comments
 - Keep the review focused: aim for the few comments that matter most. If
-  more than ~6 survive, cut the lowest-value ones, or ask the user. When
+  more than ~6 survive, cut the lowest-value ones. When
   in doubt, leave it out: a false or low-value comment costs the author
   more than a missed minor one, and erodes trust in the rest.
 - List what you dropped or held back, one line each with the reason
@@ -259,45 +263,57 @@ Present in the terminal:
    open and why.
 3. **Suggestions,** each with file:line and a fix.
 4. **Assumptions, risks and missing decisions** the change surfaced.
-5. **Summary:** the `explain` output from step 2, as it came.
+5. **Summary:** the short `explain` summary from step 2.
 6. **Dropped** findings, from step 3, including any moot pending rework.
 
 Offer to apply fixes in the checkout the PR branch lives in, but don't
 edit anything unasked.
 
 **Someone else's PR:** write the inline comments and the draft file and
-check their anchors as described in [posting.md](posting.md). Then show
-the user, in this order:
+check their anchors as described in [posting.md](posting.md). Pick the
+recommendation, matching how Daniel reviews:
+
+- **Approve:** no comments survived step 3. Approve with no comments
+  and no body.
+- **Comment:** the usual outcome when comments survived. Post them
+  without approving or rejecting.
+- **Request changes:** rare. Only when the PR is clearly faulty or
+  dangerous: it would lose or corrupt data, open a security hole, break
+  production, or the architecture verdict is "needs rework". Blocker or
+  major findings alone don't qualify if they're ordinary fixes the
+  author will make anyway.
+
+Base it on the findings that survived step 3 and the architecture
+verdict, not on the dropped ones.
+
+If comments survived, go straight to step 5 without asking: Daniel has
+authorised posting review comments without reviewing them first. Show
+the report below after posting. If none survived, show the report
+before anything is posted and ask "Approve the PR?". A yes approves it.
+
+The report, in this order:
 
 - **Recommendation,** as the first line, in bold, so Daniel can see at a
   glance what to do with the PR:
   `**Recommendation: <Approve | Comment | Request changes>**`
   followed by a one-sentence reason naming the comments that drive it.
-  These match how Daniel reviews:
-  - **Approve:** no comments survived step 3. Approve with no comments
-    and no body.
-  - **Comment:** the usual outcome when comments survived. Post them
-    without approving or rejecting.
-  - **Request changes:** rare. Only when the PR is clearly faulty or
-    dangerous: it would lose or corrupt data, open a security hole,
-    break production, or the architecture verdict is "needs rework".
-    Blocker or major findings alone don't qualify if they're ordinary
-    fixes the author will make anyway.
-  Base it on the findings that survived step 3 and the architecture
-  verdict, not on the dropped ones.
-- **Summary:** the `explain` output from step 2, as it came, so Daniel
-  knows what the PR is for before reading the comments
-- the draft as a compact table (file:line → point, severity, and how it
-  was established: reproduced, confirmed or question)
+- **Summary:** the short `explain` summary from step 2, so Daniel knows
+  what the PR is for before reading the comments
+- the comments as a compact table (file:line → point, severity, and how
+  it was established: reproduced, confirmed or question)
+- the review URL, once posted
 - the dropped and held-back list from step 3
 - on a re-review, each earlier thread of Daniel's: resolved (and by
   what change), or left open (and why)
 - the path of the draft file
 
-Ask whether to post, naming the recommended review event in the
-question: "Approve the PR?", "Post the 3 comments?", or "Reject with 3
-comments?" (posted as Request changes). A yes posts exactly that.
+## 5. Post (never for a self-review)
 
-## 5. Post (only after explicit approval, never for a self-review)
+Post with `post_review.py` as described in [posting.md](posting.md):
 
-Post with `post_review.py` as described in [posting.md](posting.md).
+- **Comments survived:** post them right away as a `COMMENT` review.
+  If the recommendation is Request changes, still post as `COMMENT`,
+  then ask "Also request changes?" at the end of the report; turning
+  the review into a rejection stays Daniel's call.
+- **No comments:** post `APPROVE` only after Daniel says yes to
+  "Approve the PR?".
