@@ -484,12 +484,16 @@ in
         # re-marks the pane active. The Subagent* hooks let Stop hold off on
         # "done" while background subagents are still running (see
         # claude/agent-state-hook.sh). SessionStart puts an index of the notes
-        # vault into context (claude/notes-index.sh).
+        # vault into context (claude/notes-index.sh). PermissionRequest and Stop
+        # also ring the bell in the pane, so waiting for input is audible.
         hooks =
           let
             agentStateHook = pkgs.writeShellApplication {
               name = "claude-agent-state-hook";
-              runtimeInputs = [ pkgs.jq ];
+              runtimeInputs = [
+                pkgs.jq
+                pkgs.tmux
+              ];
               text =
                 builtins.replaceStrings
                   [ "@agentState@" ]

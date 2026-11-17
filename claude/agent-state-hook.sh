@@ -8,10 +8,22 @@
 # file per running subagent, and "done" is skipped while any exist. Markers
 # older than a few hours are ignored, in case a subagent died without firing
 # SubagentStop.
+#
+# needs-input and done also ring the bell in Claude's tmux pane, so tmux flags
+# the window and Alacritty plays its bell sound. Like the plugin's window tab
+# coloring, only when that window isn't the one being looked at.
 
 input=$(cat)
 session=$(jq -r '.session_id' <<<"$input")
 markers="${TMPDIR:-/tmp}/claude-running-subagents/$session"
+
+ring_bell() {
+  if [ -z "${TMUX_PANE:-}" ] ||
+    [ "$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}')" = "$(tmux display-message -p '#{window_id}')" ]; then
+    return
+  fi
+  printf '\a' >"$(tmux display-message -p -t "$TMUX_PANE" '#{pane_tty}')" || true
+}
 
 case "$1" in
   subagent-start)
@@ -30,6 +42,11 @@ case "$1" in
     fi
     rm -rf "$markers"
     @agentState@ --agent claude --state "$1"
+    ring_bell
+    ;;
+  needs-input)
+    @agentState@ --agent claude --state "$1"
+    ring_bell
     ;;
   *)
     @agentState@ --agent claude --state "$1"
