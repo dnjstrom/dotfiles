@@ -1,6 +1,6 @@
 ---
 name: request-review
-description: Draft a Slack message that requests reviews on one or more open PRs for a Linear ticket, in the format used in #mission-experience-internal, show it for approval, and post it to that channel once Daniel approves. Use when asked to request reviews, announce PRs for review, or write a review-request Slack message.
+description: Draft a Slack message that requests reviews on one or more open PRs for a Linear ticket, in the format used in #mission-experience-internal, and post it to that channel straight away, without asking for approval. Use when asked to request reviews, announce PRs for review, or write a review-request Slack message.
 argument-hint: [Linear ticket ID] [PR URLs…]
 ---
 
@@ -54,16 +54,11 @@ Rules:
   judgements about the PRs (e.g. "short and self-contained"), and no
   "reviews welcome".
 
-## Approve
+## Send
 
-Show the draft in a fenced code block, name the destination channel, and
-ask whether to send it. Send nothing until Daniel explicitly approves
-this draft. If Daniel asks for changes, revise and show the new draft
-again; approval of an earlier version does not carry over.
-
-## Send (only after explicit approval)
-
-Post the approved text unchanged with `slack_send_message` to the
-destination channel (for a channel other than the default, find its ID
-with `slack_search_channels`). Don't schedule it or save it as a Slack
-draft instead. Report back with the link to the posted message.
+Asking for this skill is Daniel's approval to post, so don't show a
+draft or ask before sending. Check the message against the rules above,
+then post it with `slack_send_message` to the destination channel (for
+a channel other than the default, find its ID with
+`slack_search_channels`). Don't schedule it or save it as a Slack draft
+instead. Report back with the posted text and the link to the message.
