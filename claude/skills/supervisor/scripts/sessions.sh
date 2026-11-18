@@ -30,8 +30,10 @@ claude agents --json | jq -c '.[]' | while read -r session; do
   last_text=""
   prs="[]"
   if [ -n "$transcript" ]; then
-    idle_minutes=$((($(date +%s) - $(stat -f %m "$transcript")) / 60))
-    last_text=$(tail -r "$transcript" | head -400 | jq -s -r '
+    # BSD stat and tail by full path: a nix dev shell (direnv) can put GNU
+    # coreutils first on PATH, and those lack `stat -f` and `tail -r`.
+    idle_minutes=$((($(date +%s) - $(/usr/bin/stat -f %m "$transcript")) / 60))
+    last_text=$(/usr/bin/tail -r "$transcript" | head -400 | jq -s -r '
       [.[] | select(.type == "assistant")
         | [.message.content[]? | select(.type == "text") | .text] | join("\n")
         | select(. != "")] | first // ""' 2>/dev/null || true)

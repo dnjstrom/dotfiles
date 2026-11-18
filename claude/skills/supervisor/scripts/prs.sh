@@ -11,7 +11,8 @@ state="$state_dir/prs.json"
 mkdir -p "$state_dir"
 
 me=$(gh api user --jq .login)
-since=$(date -v-14d +%Y-%m-%d)
+# BSD date by full path; GNU date (nix dev shells) lacks -v.
+since=$(/bin/date -v-14d +%Y-%m-%d)
 
 current=$(gh api graphql -f q="is:pr author:$me org:demaai updated:>=$since" -f query='
   query($q: String!) {
