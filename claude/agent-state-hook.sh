@@ -12,6 +12,41 @@
 # needs-input and done also ring the bell in Claude's tmux pane, so tmux flags
 # the window and Alacritty plays its bell sound. Like the plugin's window tab
 # coloring, only when that window isn't the one being looked at.
+#
+# Before marking a turn done, a turn that ends on a question gets a quick
+# Haiku judgement (claude -p in safe mode, so no hooks or MCP servers load):
+# when it's a routine question Claude should have decided itself, the hook
+# tells Claude to go ahead with its own recommendation and the turn continues,
+# without marking the pane done or ringing the bell. Skipped for the
+# supervisor session and its unattended reviews (see claude/skills/supervisor),
+# and when a Stop hook already continued this turn, so it can't loop.
+#
+# The supervisor session's turns are routine ticks: its done state is cleared
+# instead of shown, and it rings the bell itself when it needs Daniel.
+
+read -r -d '' judge_prompt <<'EOF' || true
+You check the final message of a coding agent's turn. The agent works for
+Daniel, who wants it to make reasonable assumptions and keep going, and to
+stop only for decisions that are genuinely Daniel's.
+
+Answer proceed=true only when the message ends by asking something the agent
+should have decided itself, such as: which of its own options to take when it
+recommended one and the choice is technical and local; whether to run tests,
+checks or a review; whether to continue with the next step of work already
+agreed; whether to fix a problem it found within the task's scope.
+
+Answer proceed=false when the message asks about any of: product or design
+trade-offs, scope changes, anything outward-facing or hard to undo (pushing,
+opening, merging or marking PRs ready, posting to Slack, Linear or GitHub,
+deploys, deleting data or branches), credentials or permissions, or anything
+needing information only Daniel has. Also false when the message is a final
+summary or report, even if it ends with an offer, or when unsure.
+
+reason: one sentence; when proceed=true, the instruction for the agent, e.g.
+"Proceed with your recommended option B."
+EOF
+
+judge_schema='{"type":"object","properties":{"proceed":{"type":"boolean"},"reason":{"type":"string"}},"required":["proceed","reason"]}'
 
 input=$(cat)
 session=$(jq -r '.session_id' <<<"$input")
@@ -41,6 +76,28 @@ case "$1" in
       exit 0
     fi
     rm -rf "$markers"
+    if [ -n "${CLAUDE_SUPERVISOR:-}" ]; then
+      @agentState@ --agent claude --state off
+      exit 0
+    fi
+    message=$(jq -r '.last_assistant_message // ""' <<<"$input")
+    if [ -z "${CLAUDE_UNATTENDED_REVIEW:-}" ] &&
+      [ "$(jq -r '.stop_hook_active' <<<"$input")" != true ] &&
+      [[ $message == *"?"* ]]; then
+      verdict=$(timeout 60 claude -p --safe-mode --model haiku --no-session-persistence \
+        --tools "" --system-prompt "$judge_prompt" --output-format json \
+        --json-schema "$judge_schema" "Final message:"$'\n\n'"$message" |
+        jq -c '.structured_output // empty' 2>/dev/null || true)
+      if [ -n "$verdict" ] && [ "$(jq -r '.proceed' <<<"$verdict")" = true ]; then
+        jq -n -c --arg reason "$(jq -r '.reason' <<<"$verdict")" '{
+          hookSpecificOutput: {
+            hookEventName: "Stop",
+            additionalContext: "Routine question, so no need to wait for Daniel: \($reason)"
+          }
+        }'
+        exit 0
+      fi
+    fi
     @agentState@ --agent claude --state "$1"
     ring_bell
     ;;

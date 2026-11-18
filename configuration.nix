@@ -346,6 +346,7 @@ in
         write-pr-description = ./claude/skills/write-pr-description;
         cleanup = ./claude/skills/cleanup;
         explain = ./claude/skills/explain;
+        supervisor = ./claude/skills/supervisor;
       };
       lspServers = {
         # Bare command on purpose: ty is provided per project by .envrc, so
@@ -520,14 +521,18 @@ in
         # "done" while background subagents are still running (see
         # claude/agent-state-hook.sh). SessionStart puts an index of the notes
         # vault into context (claude/notes-index.sh). PermissionRequest and Stop
-        # also ring the bell in the pane, so waiting for input is audible.
+        # also ring the bell in the pane, so waiting for input is audible, and
+        # Stop first lets Haiku decide whether a turn ending on a routine
+        # question should just continue (claude -p, hence claude-code).
         hooks =
           let
             agentStateHook = pkgs.writeShellApplication {
               name = "claude-agent-state-hook";
               runtimeInputs = [
+                pkgs.coreutils
                 pkgs.jq
                 pkgs.tmux
+                unstable.claude-code
               ];
               text =
                 builtins.replaceStrings

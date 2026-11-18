@@ -40,9 +40,13 @@ checks (`nix flake check`).
   - `phoenix/` — `phoenix.js`, deployed as `~/.phoenix.js`.
   - `alacritty/` — `alacritty.toml`, deployed as
     `~/.config/alacritty/alacritty.toml`.
-  - `claude/` — `agents/*.md` and `skills/<name>/` (including `ship`),
+  - `claude/` — `agents/*.md` and `skills/<name>/` (including `ship`, and
+    `supervisor`, the session started by zshrc's `supervisor` function to
+    supervise the others, whose `scripts/` are run in place from
+    `~/.claude/skills/supervisor/`),
     wired via `programs.claude-code.agents`/`.skills`, plus
-    `agent-state-hook.sh`, built into the script behind
+    `agent-state-hook.sh` (pane state, bell, and the Stop-time Haiku
+    check that auto-continues routine questions), built into the script behind
     `programs.claude-code.settings.hooks`, as is `notes-index.sh` (the
     SessionStart hook indexing `~/notes`), and `statusline.sh`, built into
     the script behind `programs.claude-code.settings.statusLine`.

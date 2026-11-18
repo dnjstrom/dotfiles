@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context and architecture reviewers plus specialists, verifying every finding before posting inline comments as one GitHub review without waiting for approval; a review with no comments waits for Daniel to approve the PR. Daniel's own PRs and local work get a stricter self-review, presented locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
+description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context and architecture reviewers plus specialists, verifying every finding before posting inline comments as one GitHub review without waiting for approval; a review with no comments waits for Daniel to approve the PR, or with `--unattended` (started by `supervisor`) approves it when the risk is medium or lower and escalates otherwise. Daniel's own PRs and local work get a stricter self-review, presented locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
 argument-hint: [PR URL | owner/repo#number | local branch | repo path]
 ---
 
@@ -18,6 +18,16 @@ Pick the mode from the argument:
   changes against its base, and "head" means the working tree. When a
   review loop calls this skill, local-mode.md's *Called from a review
   loop* applies too.
+
+**Unattended:** `--unattended` among the arguments means the `supervisor`
+session started this review in its own tmux window and nobody is
+watching it. It's PR mode only, and nobody answers questions, so never
+ask or wait for confirmation: wherever this skill says to ask, follow
+the unattended rule in step 4 instead. Read the code in a scratchpad
+worktree (*Other repos with a local clone* below), Dema repos included,
+so no workspace is left behind. If the PR turns out to be a
+self-review, post nothing and go straight to step 6 with outcome
+`skipped`.
 
 A **self-review** is held to a higher bar than someone else's PR: more
 reviewers, and every verified finding is reported, small ones included,
@@ -249,6 +259,21 @@ Treat reviewer output as claims, not facts. Before drafting comments:
 - List what you dropped or held back, one line each with the reason
   (e.g. "refuted: guarded in `parse()`", "pre-existing", "low impact"),
   so Daniel can promote any of it.
+- **Rate the risk** of merging someone else's PR as it stands: what
+  breaks, for whom, and how hard it is to undo if the review missed
+  something. Judge it from all the reviewers' output and the code, not
+  from how many comments survived:
+  - **Low:** small and local, covered by tests, trivially reverted.
+  - **Medium:** ordinary feature or fix work, possibly touching shared
+    code, with the main paths tested and a plain revert undoing it.
+  - **High:** any of these: auth, permissions, tenant scoping or secrets
+    changed without the security reviewer clearing it; data migrations
+    or backfills a revert doesn't undo; deploy, infra or CI pipeline
+    changes; breaking changes to contracts between services; an
+    architecture verdict of "needs rework"; a `blocker` or `major`
+    finding whose refuter came back `unclear`; or a non-trivial change
+    whose behaviour nobody could check (tests couldn't run, untrusted
+    fork).
 
 ## 4. Draft
 
@@ -286,12 +311,23 @@ authorised posting review comments without reviewing them first. Show
 the report below after posting. If none survived, show the report
 before anything is posted and ask "Approve the PR?". A yes approves it.
 
+**Unattended,** nothing is asked:
+
+- Comments survived: post them in step 5, as above.
+- No comments, risk low or medium, and no check failing (deploy and
+  approval-gated checks, such as dema-app's "Deploy to staging", don't
+  count): approve in step 5. Daniel has authorised these approvals.
+- No comments otherwise: the recommendation is **Escalate**. Post
+  nothing, and leave the PR to Daniel.
+
 The report, in this order:
 
 - **Recommendation,** as the first line, in bold, so Daniel can see at a
   glance what to do with the PR:
-  `**Recommendation: <Approve | Comment>**`
-  followed by a one-sentence reason naming the comments that drive it.
+  `**Recommendation: <Approve | Comment | Escalate>**`
+  followed by a one-sentence reason naming the comments that drive it,
+  or for Escalate, what makes it high risk or which check fails.
+- **Risk:** low, medium or high, with the reason, from step 3.
 - **Summary:** the short `explain` summary from step 2, so Daniel knows
   what the PR is for before reading the comments
 - the comments as a compact table (file:line → point, severity, and how
@@ -308,4 +344,29 @@ Post with `post_review.py` as described in [posting.md](posting.md):
 
 - **Comments survived:** post them right away as a `COMMENT` review.
 - **No comments:** post `APPROVE` only after Daniel says yes to
-  "Approve the PR?".
+  "Approve the PR?", or unattended when step 4's rule says to approve.
+
+## 6. Unattended wrap-up (only with `--unattended`)
+
+1. Remove the scratchpad worktree.
+2. Log the outcome, one JSON line, for the supervisor's digest:
+
+   ```sh
+   mkdir -p ~/.local/state/claude-supervisor
+   jq -n -c --arg pr <PR URL> --arg outcome <commented|approved|escalated|skipped> \
+     --arg risk <low|medium|high|""> --arg review <review URL or ""> --arg reason '<one sentence>' \
+     '{time: (now | todate), pr: $pr, outcome: $outcome, risk: $risk, review: $review, reason: $reason}' \
+     >>~/.local/state/claude-supervisor/reviews.log
+   ```
+
+3. **Escalated,** or anything else went wrong (a pending review already
+   exists, posting failed): rename the window so it stands out,
+   `tmux rename-window -t "$TMUX_PANE" "⚑ rv <repo>#<n>"`, and end with
+   the step 4 report, its first line saying what Daniel needs to look
+   at. Leave the window open.
+4. **Otherwise,** close the window as the very last command, only if
+   it's a supervisor review window (its name starts with `rv `):
+
+   ```sh
+   [[ $(tmux display-message -p -t "$TMUX_PANE" '#W') == "rv "* ]] && tmux kill-window -t "$TMUX_PANE"
+   ```

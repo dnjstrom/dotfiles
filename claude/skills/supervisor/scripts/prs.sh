@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Prints one JSON line per PR of Daniel's (in the demaai org, updated in the
+# last 14 days) that changed since the previous run: new reviews, new
+# unresolved review threads, new comments, CI finishing, merging or closing.
+# With --all, prints every open PR's current state instead. One GraphQL
+# search per run, so it's cheap to call on every tick.
+set -euo pipefail
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-supervisor"
+state="$state_dir/prs.json"
+mkdir -p "$state_dir"
+
+me=$(gh api user --jq .login)
+since=$(date -v-14d +%Y-%m-%d)
+
+current=$(gh api graphql -f q="is:pr author:$me org:demaai updated:>=$since" -f query='
+  query($q: String!) {
+    search(query: $q, type: ISSUE, first: 100) {
+      nodes {
+        ... on PullRequest {
+          url title state isDraft reviewDecision
+          reviews(last: 50) { nodes { author { login } state } }
+          reviewThreads(first: 100) { nodes { isResolved } }
+          comments(last: 100) { nodes { author { login } } }
+          commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+        }
+      }
+    }
+  }' | jq -c --arg me "$me" '
+    [.data.search.nodes[] | select(.url) | {
+      key: .url,
+      value: {
+        title, state, draft: .isDraft, decision: .reviewDecision,
+        ci: (.commits.nodes[0].commit.statusCheckRollup.state // null),
+        reviews: [.reviews.nodes[] | select(.author.login != $me)
+          | "\(.state) by \(.author.login)"],
+        unresolved: ([.reviewThreads.nodes[] | select(.isResolved | not)] | length),
+        comments: ([.comments.nodes[] | select(.author.login != $me)] | length)
+      }
+    }] | from_entries')
+
+if [ "${1:-}" = --all ]; then
+  jq -c 'to_entries[] | select(.value.state == "OPEN") | {url: .key} + .value' <<<"$current"
+else
+  previous=$(cat "$state" 2>/dev/null || echo '{}')
+  jq -c -n --argjson cur "$current" --argjson prev "$previous" '
+    $cur | to_entries[] | .key as $url | .value as $c | ($prev[$url] // null) as $p
+    | select($p != null)
+    | [
+        (if $c.state != $p.state then "now \($c.state | ascii_downcase)" else empty end),
+        ($c.reviews[($p.reviews | length):][] | "review: \(.)"),
+        (if $c.unresolved > $p.unresolved then "\($c.unresolved - $p.unresolved) new unresolved thread(s)" else empty end),
+        (if $c.comments > $p.comments then "\($c.comments - $p.comments) new comment(s)" else empty end),
+        (if $c.ci != $p.ci and ($c.ci | IN("SUCCESS", "FAILURE", "ERROR")) then "CI \($c.ci | ascii_downcase)" else empty end),
+        (if $c.decision != $p.decision and $c.decision != null then "decision \($c.decision | ascii_downcase)" else empty end)
+      ] as $changes
+    | select($changes | length > 0)
+    | {url: $url, title: $c.title, changes: $changes}'
+fi
+
+# Keep closed PRs' last state so their merge or close is reported once.
+jq -c -n --argjson cur "$current" --argjson prev "$(cat "$state" 2>/dev/null || echo '{}')" \
+  '$prev + $cur' >"$state.tmp" && mv "$state.tmp" "$state"

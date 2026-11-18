@@ -57,7 +57,8 @@ related:" if needed) and run it again until it passes.
 ## Post
 
 Comments are posted without asking. An approval is posted only after
-Daniel confirms it (`SKILL.md` step 5).
+Daniel confirms it, or unattended when `SKILL.md` step 4's rule allows it
+(`SKILL.md` step 5).
 
 ```sh
 python3 ~/.claude/skills/review-pr/scripts/post_review.py <owner/repo> <n> <draft.json> [--event COMMENT]
@@ -71,11 +72,13 @@ payload without posting.
 
 - `--event`: `COMMENT` (default) or `APPROVE` (with an empty
   `comments` list), the latter only if Daniel said yes to "Approve the
-  PR?" (steps 4–5) or asked for it in this conversation. Never post
+  PR?" (steps 4–5), asked for it in this conversation, or the review is
+  unattended and step 4's rule says to approve. Never post
   `REQUEST_CHANGES`; the script doesn't accept it.
 - **Head moved:** re-check that each comment still applies at the new
   head, update `commit_id` and the anchors, and run it again.
-- **Pending review exists:** ask the user how to proceed.
+- **Pending review exists:** ask the user how to proceed. Unattended,
+  escalate instead (`SKILL.md` step 6).
 - **Rejected anchors** (422): fix them and retry. Don't drop comments
   silently.
 
