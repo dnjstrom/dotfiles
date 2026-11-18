@@ -14,7 +14,7 @@ set -euo pipefail
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-supervisor"
 queue="$state_dir/review-queue"
 launched="$state_dir/reviews-launched"
-max="${SUPERVISOR_MAX_REVIEWS:-3}"
+max="${SUPERVISOR_MAX_REVIEWS:-10}"
 mkdir -p "$state_dir"
 touch "$queue" "$launched"
 
