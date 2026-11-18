@@ -196,6 +196,14 @@ user meets it, not just the code that draws it.
 - Taste alone isn't a finding: tie each one to the design, the design
   system, a guidance rule, consistency with existing screens, or a
   concrete usability problem.
+- In a self-review, also judge polish: whether a screen that follows
+  every rule still reads well. Look at each affected screen as a whole
+  first: what draws the eye, whether that's what matters most, and
+  where it feels cramped, sparse, cluttered or unbalanced. Anchor each
+  polish finding in a better screen (the reference screen the intent
+  names, otherwise the strongest neighbouring screen in the app) and
+  in a screenshot of each. Rate them `minor` or `nit`, so they're
+  reported as suggestions.
 
 ## Refuter
 

@@ -65,7 +65,11 @@ listed in steps 6 and 8 and in *Review loops*.
      and long content), the Figma design if the ticket or primer links
      one (otherwise say there is none), the design-system components
      and patterns to reuse (for dema-app, its `design-ui` skill and
-     `docs/design/`), and the before/after screenshot cases to capture
+     `docs/design/`), the **reference screen**: the existing screen
+     that's the best model to match in layout, density and feel (from
+     the ticket if it names one, otherwise picked from the app, with
+     why), whether the change gets design options in step 6 (see
+     there), and the before/after screenshot cases to capture
    - **Open questions**: the primer's open questions and contradictions,
      plus any decision the plan would otherwise have to assume (scope,
      edge cases, error handling, backward compatibility), each with a
@@ -108,10 +112,35 @@ listed in steps 6 and 8 and in *Review loops*.
      Steps 6–8 run per PR, in merge order.
    - Write or extend tests alongside the code, test first where the
      behaviour is testable.
+   - **Design options**, before any other work, for a UI change that
+     adds a screen, panel or flow, or reworks a layout, and that has no
+     Figma design to follow. Skip them for a small change whose shape
+     an existing pattern settles (copy, one control, a style fix), and
+     say so.
+     - Build two or three genuinely different options (layout,
+       hierarchy or interaction, not colour swaps) as throwaway
+       prototypes with the repo's real components and tokens: a
+       Storybook story or a temporary route, with mock data (dema-app:
+       its `prototype-data` skill). Don't commit them.
+     - Screenshot each at a narrow and a wide viewport, look at the
+       screenshots next to the reference screen's, and refine each
+       option once against what looks weakest.
+     - Ask Daniel to pick one with `AskUserQuestion`, each option's
+       screenshot paths and its trade-off in its description, the
+       recommended one first, batched with any other open question.
+       Record the choice under **Decisions taken**, then delete the
+       prototypes and build the chosen option.
    - For a UI change, capture the **before** screenshots of each case in
      the Design section before editing, following the repo's
      visual-evidence workflow (dema-app: its `frontend-visual-evidence`
-     skill), and the matching **after** ones once the phase works.
+     skill).
+   - **Look and fix**, for a UI change, once a phase renders: screenshot
+     its cases at a narrow and a wide viewport and judge them as a user
+     would, next to the reference screen and the Figma design or chosen
+     option, if any. Name the three weakest things (hierarchy,
+     alignment, spacing, density, states, copy), fix them, and look
+     again; stop after three rounds or when nothing worth fixing is
+     left. Then capture the matching **after** screenshots.
    - After each phase, run its automated criteria and report the commands
      and their results. A phase is done only on that fresh evidence, never
      on a subagent's say-so. Then commit, in small commits with short
@@ -132,8 +161,9 @@ listed in steps 6 and 8 and in *Review loops*.
    of the `review-pr` skill in local mode (see *Called from a review
    loop* in its `local-mode.md`), passing the round number, the plan
    file, from round 2 on the previous round's findings, and for a UI
-   change the running app's URL (with how to sign in) and the screenshot
-   folder, so its design reviewer reviews the rendered UI. A round
+   change the running app's URL (with how to sign in), the screenshot
+   folder and the reference screen, so its design reviewer reviews the
+   rendered UI and its polish. A round
    requests a major change when it reports any blockers (verdict
    "net-positive with required fixes" or "needs rework"); fix them and
    review again. Apply suggestions that fit the plan along the way, and
@@ -167,10 +197,11 @@ listed in steps 6 and 8 and in *Review loops*.
    and the PR description cover. Run the `explain` skill on the ticket
    (or the PR URLs when there's no ticket). Then present, in one message:
    - each PR's URL and CI status
-   - for a UI change, the before/after screenshots per case (their
-     paths, and that they're in the PR body), and the design review's
-     unapplied suggestions, asking Daniel to sign off on the visuals
-     with `AskUserQuestion`
+   - for a UI change, the design option picked in step 6 (or why there
+     were none), the before/after screenshots per case (their paths, and
+     that they're in the PR body), and the design review's unapplied
+     suggestions, asking Daniel to sign off on the visuals with
+     `AskUserQuestion`
    - what wasn't verified (manual criteria that couldn't be run,
      unrelated CI failures)
    - the deviations and Decisions taken from the State section, asking
