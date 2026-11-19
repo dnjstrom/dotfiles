@@ -50,7 +50,7 @@ event needed nothing.
 - `rereview {url, title, author, head}`: Daniel reviewed this PR
   without approving, and its author has since pushed and stopped for 15
   minutes. Re-review it so the author isn't left waiting on Daniel: run
-  `review-window.sh <url>`, unless it's held (`$STATE/holds`). The
+  `review-window.sh <url>`. The
   unattended review covers the new commits and Daniel's earlier
   threads, and approves when nothing major is left.
 - `slack {channel, ts, from, urls, text}`: a message in a review channel
@@ -136,6 +136,12 @@ Collect the PR URLs (Slack shows them as `<url|text>`), then run
 `review-window.sh --drain <urls…>`, or `review-window.sh --drain` when
 there are none, so queued reviews still start. It skips PRs that don't
 need a review and prints `launched`, `queued` or `skip` per PR.
+
+When Daniel asks to hold off on a PR, add a line to `$STATE/holds`:
+its URL, a space, then the condition for lifting the hold, in his
+words. `review-window.sh` skips held PRs. Remove the line once the
+condition is met (e.g. the author asks for a review in Slack), before
+running `review-window.sh` for that request.
 
 Each launched window runs `/review-pr <url> --unattended`: it posts
 its comments or approves and closes itself, or escalates and stays

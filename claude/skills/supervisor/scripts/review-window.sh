@@ -7,16 +7,20 @@
 #                    on the next --drain
 #   skip <url>: <reason>
 #
-# A PR is skipped when it's closed, a draft, Daniel's own, already reviewed by
-# Daniel at its current head commit, or already launched at that commit.
+# A PR is skipped when it's held, closed, a draft, Daniel's own, already
+# reviewed by Daniel at its current head commit, or already launched at that
+# commit. Holds live in $state_dir/holds, one per line: the PR URL, then the
+# condition for lifting it (e.g. "until Jungha asks for a review in Slack").
+# The supervisor adds and removes them.
 set -euo pipefail
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-supervisor"
 queue="$state_dir/review-queue"
 launched="$state_dir/reviews-launched"
+holds="$state_dir/holds"
 max="${SUPERVISOR_MAX_REVIEWS:-10}"
 mkdir -p "$state_dir"
-touch "$queue" "$launched"
+touch "$queue" "$launched" "$holds"
 
 urls=()
 if [ "${1:-}" = --drain ]; then
@@ -36,6 +40,11 @@ for url in "${urls[@]}"; do
   repo=${BASH_REMATCH[2]}
   number=${BASH_REMATCH[3]}
   url="https://github.com/${BASH_REMATCH[1]}/$repo/pull/$number"
+
+  if hold=$(grep -m1 -F "$url " "$holds" || grep -m1 -x -F "$url" "$holds"); then
+    echo "skip $url: held${hold#"$url"}"
+    continue
+  fi
 
   if ! pr=$(gh pr view "$url" --json state,isDraft,author,headRefOid,reviews 2>/dev/null); then
     echo "skip $url: can't read the PR"
