@@ -13,11 +13,12 @@
 # the window and Alacritty plays its bell sound. Like the plugin's window tab
 # coloring, only when that window isn't the one being looked at.
 #
-# Before marking a turn done, a turn that ends on a question gets a quick
-# Haiku judgement (claude -p in safe mode, so no hooks or MCP servers load),
-# given Daniel's last few prompts from the transcript so that an offer to
-# build something Daniel only asked about isn't taken as routine: when it's a
-# routine question Claude should have decided itself, the hook
+# Before marking a turn done, the turn's final message gets a quick Haiku
+# judgement (claude -p in safe mode, so no hooks or MCP servers load), given
+# Daniel's last few prompts from the transcript so that an offer to build
+# something Daniel only asked about isn't taken as routine. Every message is
+# judged, since a question can sit anywhere in it and needn't end in "?": when
+# it waits on something routine Claude should have decided itself, the hook
 # tells Claude to go ahead with its own recommendation and the turn continues,
 # without marking the pane done or ringing the bell. Skipped for the
 # supervisor session and its unattended reviews (see claude/skills/supervisor),
@@ -36,9 +37,13 @@ recent messages to it. The agent works for Daniel, who wants it to make
 reasonable assumptions and keep going, and to stop only for decisions that
 are genuinely Daniel's.
 
+The agent may ask or wait for a decision anywhere in the message, not only
+at the end, and not always phrased as a question (e.g. "Let me know if I
+should go ahead with B", "I'll wait for your go-ahead").
+
 Answer proceed=true only when Daniel asked for work to be done and the
-message ends by asking something the agent should have decided itself while
-doing it, such as: which of its own options to take when it recommended one
+message asks or waits for something the agent should have decided itself
+while doing it, such as: which of its own options to take when it recommended one
 and the choice is technical and local; whether to run tests, checks or a
 review; whether to continue with the next step of the work Daniel asked for;
 whether to fix a problem it found within that work's scope.
@@ -51,7 +56,8 @@ scope changes, anything outward-facing or hard to undo (pushing, opening,
 merging or marking PRs ready, posting to Slack, Linear or GitHub, deploys,
 deleting data or branches), credentials or permissions, or anything needing
 information only Daniel has. Also false when the message is a final summary
-or report, even if it ends with an offer, or when unsure.
+or report that asks nothing (even if it offers further work), or when
+unsure.
 
 reason: one sentence; when proceed=true, the instruction for the agent, e.g.
 "Proceed with your recommended option B."
@@ -103,7 +109,7 @@ case "$1" in
     message=$(jq -r '.last_assistant_message // ""' <<<"$input")
     if [ -z "${CLAUDE_UNATTENDED_REVIEW:-}" ] &&
       [ "$(jq -r '.stop_hook_active' <<<"$input")" != true ] &&
-      [[ $message == *"?"* ]]; then
+      [ -n "$message" ]; then
       # Daniel's last few prompts, skipping slash command records and
       # interruption notices, each cut short.
       requests=$(jq -c 'select(.type == "user" and (.isMeta | not)) | .message.content
