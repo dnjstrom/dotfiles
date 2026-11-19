@@ -509,7 +509,10 @@ in
           command = "${
             pkgs.writeShellApplication {
               name = "claude-statusline";
-              runtimeInputs = [ pkgs.jq ];
+              runtimeInputs = [
+                pkgs.coreutils
+                pkgs.jq
+              ];
               text = builtins.readFile ./claude/statusline.sh;
             }
           }/bin/claude-statusline";

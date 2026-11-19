@@ -1,11 +1,12 @@
 """tmux status-right segment showing Claude subscription usage.
 
 Shows the claude.ai subscription usage limits that Claude Code's status line
-command caches (see claude/statusline.sh), e.g. "5h 4% 4h12m 24h 23% 9h14m
-7d 41% 3d5h": percentage used per window and time until it resets. The 24h
-window is a daily budget of a 7th of the weekly limit, so it can pass 100%.
-The 5h limit only applies to Ultra accounts until Anthropic verifies them,
-so it's only shown while it's reported and hasn't reset. Deployed by
+command caches (see claude/statusline.sh), e.g. "5h 4% 4h12m 24h 23% 7d 41%
+3d5h": percentage used per window and time until it resets. The 24h window
+is today's usage as a share of a 7th of the weekly limit, so it can pass
+100%; it resets at midnight, so it has no countdown. The 5h limit only
+applies to Ultra accounts until Anthropic verifies them, so it's only shown
+while it's reported and hasn't reset. Deployed by
 configuration.nix as ~/.config/tmux/tmux-claude-usage and run by tmux.conf.
 
 The percentage is colored by how much of the window would be used by its
@@ -14,7 +15,7 @@ out, or nearly). Pace only counts awake time (outside SLEEP_FROM-SLEEP_TO),
 so nights don't make usage look lighter than it is. The first quarter of a
 window counts as a quarter elapsed, so an early burst doesn't extrapolate
 wildly. A window past its reset time (or missing from the cache) has nothing
-used yet, so it shows as full and untouched, e.g. "24h 0% 1d0h", rather than
+used yet, so it shows as full and untouched, e.g. "7d 0% 7d0h", rather than
 vanishing. Nothing is printed when there is no cache.
 """
 
@@ -31,12 +32,13 @@ SLEEP_TO = 7
 HOUR = 3600
 DAY = 24 * HOUR
 
-# Cache key, label, length in seconds of each window, and whether it's only
-# shown while it's reported and hasn't reset.
+# Cache key, label and length in seconds of each window, whether it's only
+# shown while it's reported and hasn't reset, and whether it shows the time
+# until it resets.
 WINDOWS = [
-    ("five_hour", "5h", 5 * HOUR, True),
-    ("one_day", "24h", DAY, False),
-    ("seven_day", "7d", 7 * DAY, False),
+    ("five_hour", "5h", 5 * HOUR, True, True),
+    ("one_day", "24h", DAY, False, False),
+    ("seven_day", "7d", 7 * DAY, False, True),
 ]
 
 
@@ -89,9 +91,9 @@ def left(seconds):
 
 
 def windows(usage, now, **sleep):
-    """(label, percent used, time left, color) for each window."""
+    """(label, percent used, time left or None, color) for each window."""
     result = []
-    for key, label, length, optional in WINDOWS:
+    for key, label, length, optional, countdown in WINDOWS:
         window = usage.get(key)
         if window and window["resets_at"] > now:
             used = window["used_percentage"]
@@ -99,11 +101,13 @@ def windows(usage, now, **sleep):
             result.append((
                 label,
                 int(used + 0.5),
-                left(resets_at - now),
+                left(resets_at - now) if countdown else None,
                 color(used, resets_at, length, now, **sleep),
             ))
         elif not optional:
-            result.append((label, 0, left(length), "default"))
+            result.append(
+                (label, 0, left(length) if countdown else None, "default")
+            )
     return result
 
 
@@ -111,7 +115,7 @@ def segment(usage, now, **sleep):
     """The status-right segment, in tmux format."""
     return "".join(
         f" #[fg=#d77757]{label} #[fg={fg}]{used}%#[fg=default]"
-        f" #[dim]{time_left}#[nodim]"
+        + (f" #[dim]{time_left}#[nodim]" if time_left else "")
         for label, used, time_left, fg in windows(usage, now, **sleep)
     ) + " "
 

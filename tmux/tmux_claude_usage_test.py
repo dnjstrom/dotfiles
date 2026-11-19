@@ -25,7 +25,7 @@ DAY = 24 * HOUR
 # Monday 2026-11-02 12:00 UTC.
 NOON = datetime(2026, 11, 2, 12, tzinfo=UTC).timestamp()
 
-UNTOUCHED_24H = ("24h", 0, "1d0h", "default")
+UNTOUCHED_24H = ("24h", 0, None, "default")
 UNTOUCHED_7D = ("7d", 0, "7d0h", "default")
 
 
@@ -47,7 +47,6 @@ class Display(unittest.TestCase):
         self.assertEqual(
             segment(usage, NOON, tz=UTC),
             " #[fg=#d77757]24h #[fg=default]10%#[fg=default]"
-            " #[dim]2h14m#[nodim]"
             " #[fg=#d77757]7d #[fg=default]0%#[fg=default]"
             " #[dim]7d0h#[nodim] ",
         )
@@ -68,12 +67,16 @@ class Display(unittest.TestCase):
 
     def test_formats_time_left(self):
         usage = {
-            "one_day": window(10, NOON + 59 * 60),
+            "five_hour": window(10, NOON + 59 * 60),
             "seven_day": window(10.4, NOON + 3 * DAY + 5 * HOUR + 59 * 60),
         }
         self.assertEqual(
             windows(usage, NOON, tz=UTC),
-            [("24h", 10, "59m", "default"), ("7d", 10, "3d5h", "default")],
+            [
+                ("5h", 10, "59m", "default"),
+                UNTOUCHED_24H,
+                ("7d", 10, "3d5h", "default"),
+            ],
         )
 
     def test_shows_5h_while_reported(self):
@@ -94,7 +97,7 @@ class Display(unittest.TestCase):
 
     def test_over_budget_shows_past_100(self):
         self.assertEqual(
-            one_day(NOON, 140, NOON + 4 * HOUR)[1:], (140, "4h0m", "red")
+            one_day(NOON, 140, NOON + 4 * HOUR)[1:], (140, None, "red")
         )
 
 
@@ -224,7 +227,6 @@ class Main(unittest.TestCase):
             self.assertEqual(
                 self.run_script(cache_home),
                 " #[fg=#d77757]24h #[fg=default]0%#[fg=default]"
-                " #[dim]1d0h#[nodim]"
                 " #[fg=#d77757]7d #[fg=default]0%#[fg=default]"
                 " #[dim]7d0h#[nodim] \n",
             )
