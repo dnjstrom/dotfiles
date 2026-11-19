@@ -8,8 +8,12 @@ All feedback goes in inline comments. The review body stays empty.
 
 - **Voice:** professional, concise and neutral. Don't write as if you
   are Daniel: no "I think" and no personal opinions.
-- **Content:** state the problem and its concrete consequence. When
+- **Content:** lead with the problem and its concrete consequence. When
   appropriate, finish with a short `Suggestion:`.
+- **Length follows the ask:** a contained fix gets a sentence or two plus
+  the suggestion. A problem that needs a design decision may need an
+  example and the reasoning behind it. Leave out anything the author
+  can see in the code themselves.
 - **Suggestion blocks:** when the fix is self-contained, under about 6
   lines, and committing it fully resolves the issue, give it as a GitHub
   ```` ```suggestion ```` block replacing exactly the commented lines.

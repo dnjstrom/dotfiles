@@ -211,6 +211,14 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     was refuted, what's pre-existing, and broad tech-strategy debates.
   - There's no cap on the number of findings. Skip the rest of this
     step except the dropped list at the end.
+- **The author owns the PR.** Assume they tested the main path and
+  that choices within their discretion (naming, structure, test layout,
+  copy wording, small UX details) are deliberate. The review catches
+  what they'd want caught before merging, not what Daniel would have
+  done differently.
+- Post only `blocker` and `major` findings (reviewers.md, *Finding
+  format*). Verified `minor` and `nit` findings go in the held-back
+  list, not in comments.
 - Every comment must pass all of these, or it's dropped:
   - **Concrete:** it names the inputs or state that trigger it and what
     goes wrong. "This could be a problem" doesn't pass.
@@ -221,9 +229,12 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     count.
   - **Actionable:** the author can do something specific about it in
     this PR, or in a named follow-up.
-  - **Would change the outcome:** the author would plausibly change the
-    code in response. If the likely answer is "yes, that's intended" or
-    "doesn't matter here", drop it.
+  - **Matters if merged unchanged:** leaving it as it is would cause a
+    real problem for users, data, security, operations or the PR's
+    stated goal. That the author would agree to change it isn't enough:
+    authors fix small points out of courtesy. If the likely answer is
+    "that's intended", "doesn't matter here" or "sure, why not", drop
+    it.
   - **Worth the cost:** the impact justifies the author's time to read,
     reply and fix. A rare edge case with trivial impact doesn't.
 - Questions follow the same bar. Ask only when the answer could change
@@ -232,18 +243,25 @@ Treat reviewer output as claims, not facts. Before drafting comments:
 - Of what passes, keep only these kinds of findings:
   - real bugs
   - gaps between the PR and its stated intent
-  - misleading user-facing behaviour
-  - visible UI defects: broken layout, missing loading, empty or error
-    states, inaccessible controls, or departures from the linked design
-    or the repo's design system
+  - user-facing behaviour that misleads users about their data or what
+    an action did
+  - UI defects a user would notice as broken: broken layout, missing
+    loading, empty or error states, controls that can't be reached or
+    used, or clear departures from the linked design
   - security or privacy leaks
   - unverified risky assumptions (phrase these as questions)
-  - meaningful test gaps
+  - test gaps that leave the PR's main behaviour unprotected, so a
+    plausible regression of it would pass CI
   - new coupling that will make the change hard to modify or remove
-  - violations of a quoted repo-guidance rule
+  - violations of a quoted repo-guidance rule, when the violation's
+    consequence would qualify on its own
 - Drop or hold back:
-  - nits of any kind, unless Daniel asks for them
-  - renames and style preferences not backed by repo guidance
+  - `minor` and `nit` findings, unless Daniel asks for them
+  - renames and style preferences, including copy, style and design
+    conventions from repo guidance whose breach does no real harm
+  - polish: spacing, wording, consistency with neighbouring screens
+  - test hygiene: mock cleanup, test structure, tests a future change
+    might need
   - anything a linter or CI check catches, and violations silenced in
     the code
   - optional refactors and extractions
@@ -252,10 +270,14 @@ Treat reviewer output as claims, not facts. Before drafting comments:
   - broad tech-strategy debates (e.g. "should we move to the vendor's
     prebuilt components") — these are team discussions, not review
     comments
-- Keep the review focused: aim for the few comments that matter most. If
-  more than ~6 survive, cut the lowest-value ones. When
-  in doubt, leave it out: a false or low-value comment costs the author
-  more than a missed minor one, and erodes trust in the rest.
+- Raise everything that clears the bar in this round, so the author
+  doesn't meet new points on a re-review. If more than ~6 survive, cut
+  the lowest-value ones. When in doubt, leave it out: a false or
+  low-value comment costs the author more than a missed minor one, and
+  erodes trust in the rest.
+- **Re-review:** comment on the commits since Daniel's last review and
+  on whether earlier threads were addressed. On code that was already
+  there at that review, raise only `blocker` findings.
 - List what you dropped or held back, one line each with the reason
   (e.g. "refuted: guarded in `parse()`", "pre-existing", "low impact"),
   so Daniel can promote any of it.
@@ -299,8 +321,9 @@ check their anchors as described in [posting.md](posting.md). Pick the
 recommendation. There are only two; never recommend or post Request
 changes, however serious the findings:
 
-- **Approve:** no comments survived step 3. Approve with no comments
-  and no body.
+- **Approve:** no comments survived step 3, including when only held-back
+  `minor` or `nit` findings remain. Approve with no comments and no
+  body.
 - **Comment:** comments survived. Post them as a comment review,
   without approving or rejecting.
 

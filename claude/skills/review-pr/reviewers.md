@@ -36,6 +36,10 @@ Tell them:
 - Don't report what a linter or CI check would catch, violations that
   are explicitly silenced in the code (e.g. a lint-ignore comment), or
   problems the PR doesn't introduce or make worse.
+- For someone else's PR, report only `blocker` and `major` findings:
+  problems that would matter if the PR merged unchanged. The author owns
+  the PR, so skip choices within their discretion, polish, test hygiene
+  and style or copy conventions.
 - In a self-review, also report minor points (nits, small cleanups,
   comment discipline) with severity `minor` or `nit`.
 
@@ -63,8 +67,14 @@ ranked by severity:
 - `line` and `end_line` are line numbers in the head version of the
   file, or in the base version for deleted code (then add
   `"side": "LEFT"`). `end_line` is optional.
-- `severity`: `blocker` (must fix before merge), `major`, `minor` or
-  `nit`.
+- `severity`, by what happens if the PR merges unchanged:
+  - `blocker`: data loss or corruption, a security or privacy leak, a
+    broken core flow, or a deploy or rollback hazard.
+  - `major`: a real problem users, operators or the PR's stated goal
+    would hit: a bug on a plausible path, misleading behaviour, a gap
+    against the intent, or the main behaviour left untested.
+  - `minor`: a small, real problem with limited impact.
+  - `nit`: polish, style or convention, no functional impact.
 - `evidence`: `reproduced`, `confirmed` or `inferred`.
 - `rule`: for guidance-compliance findings only, the quoted rule and the
   path of the file it's from. Otherwise `null`.
