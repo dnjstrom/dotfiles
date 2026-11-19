@@ -184,7 +184,9 @@ in
       autohide = false;
       autohide-delay = 0.06;
       autohide-time-modifier = 0.7;
-      show-recents = false;
+      # On for the divider it draws between pinned and running unpinned
+      # apps; it also keeps the last few quit apps there.
+      show-recents = true;
       mru-spaces = false;
 
       wvous-tr-corner = 2; # Mission Control
@@ -207,9 +209,6 @@ in
         { app = "/Users/daniel/Applications/Chrome Apps.localized/Messenger.app"; }
         { app = "/Applications/Element.app"; }
         { app = "/Applications/Spotify.app"; }
-        # Separates the pinned apps from running unpinned ones, which get no
-        # divider of their own with show-recents off.
-        { spacer.small = true; }
       ];
     };
   };
