@@ -1,9 +1,11 @@
 """tmux status-right segment showing Claude subscription usage.
 
 Shows the claude.ai subscription usage limits that Claude Code's status line
-command caches (see claude/statusline.sh), e.g. "24h 23% 9h14m 7d 41% 3d5h":
-percentage used per window and time until it resets. The 24h window is a
-daily budget of a 7th of the weekly limit, so it can pass 100%. Deployed by
+command caches (see claude/statusline.sh), e.g. "5h 4% 4h12m 24h 23% 9h14m
+7d 41% 3d5h": percentage used per window and time until it resets. The 24h
+window is a daily budget of a 7th of the weekly limit, so it can pass 100%.
+The 5h limit only applies to Ultra accounts until Anthropic verifies them,
+so it's only shown while it's reported and hasn't reset. Deployed by
 configuration.nix as ~/.config/tmux/tmux-claude-usage and run by tmux.conf.
 
 The percentage is colored by how much of the window would be used by its
@@ -29,10 +31,12 @@ SLEEP_TO = 7
 HOUR = 3600
 DAY = 24 * HOUR
 
-# Cache key, label and length in seconds of each window.
+# Cache key, label, length in seconds of each window, and whether it's only
+# shown while it's reported and hasn't reset.
 WINDOWS = [
-    ("one_day", "24h", DAY),
-    ("seven_day", "7d", 7 * DAY),
+    ("five_hour", "5h", 5 * HOUR, True),
+    ("one_day", "24h", DAY, False),
+    ("seven_day", "7d", 7 * DAY, False),
 ]
 
 
@@ -87,7 +91,7 @@ def left(seconds):
 def windows(usage, now, **sleep):
     """(label, percent used, time left, color) for each window."""
     result = []
-    for key, label, length in WINDOWS:
+    for key, label, length, optional in WINDOWS:
         window = usage.get(key)
         if window and window["resets_at"] > now:
             used = window["used_percentage"]
@@ -98,7 +102,7 @@ def windows(usage, now, **sleep):
                 left(resets_at - now),
                 color(used, resets_at, length, now, **sleep),
             ))
-        else:
+        elif not optional:
             result.append((label, 0, left(length), "default"))
     return result
 

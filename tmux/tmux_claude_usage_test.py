@@ -76,6 +76,19 @@ class Display(unittest.TestCase):
             [("24h", 10, "59m", "default"), ("7d", 10, "3d5h", "default")],
         )
 
+    def test_shows_5h_while_reported(self):
+        usage = {"five_hour": window(4, NOON + 4 * HOUR)}
+        self.assertEqual(
+            windows(usage, NOON, tz=UTC),
+            [("5h", 4, "4h0m", "default"), UNTOUCHED_24H, UNTOUCHED_7D],
+        )
+
+    def test_hides_5h_once_reset(self):
+        usage = {"five_hour": window(4, NOON)}
+        self.assertEqual(
+            windows(usage, NOON, tz=UTC), [UNTOUCHED_24H, UNTOUCHED_7D]
+        )
+
     def test_rounds_halves_up(self):
         self.assertEqual(one_day(NOON, 10.5, NOON + 4 * HOUR)[1], 11)
 
