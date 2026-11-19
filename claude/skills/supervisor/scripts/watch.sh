@@ -4,8 +4,8 @@
 #       a session ended its turn ("done") or shows a permission dialog
 #       ("needs-input"), as logged by claude/agent-state-hook.sh
 #   pr {...}           a PR of Daniel's changed (prs.sh, every 90 s)
-#   rereview {...}     a PR Daniel reviewed got new commits (reviewed.sh,
-#                      every 90 s)
+#   rereview {...}     the author of a PR Daniel reviewed answered all his
+#                      threads (reviewed.sh, every 90 s)
 #   slack {...}        a new message with PR links in the review channels
 #   slack-error {...}  (slack-poll.sh, every 3 minutes)
 #

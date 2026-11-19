@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # Prints one JSON line per open PR (in the demaai org, not Daniel's own) that
-# Daniel reviewed without approving and whose author has pushed since:
+# Daniel reviewed without approving and whose author has responded: every
+# thread Daniel started is resolved or ends in someone else's reply, and
+# something happened since his last review (new commits or replies).
 #   {"url", "title", "author", "head"}
-# A head is printed once, after it has stayed unchanged for
-# SUPERVISOR_REREVIEW_SETTLE seconds (default 900) so the author can finish
-# pushing, and its CI has finished or has run for an hour. Run by watch.sh;
-# the supervisor starts a re-review for each line.
+# Each state (head and latest reply) is printed once. Run by watch.sh; the
+# supervisor starts a re-review for each line.
 set -euo pipefail
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-supervisor"
 state="$state_dir/rereview.json"
-settle="${SUPERVISOR_REREVIEW_SETTLE:-900}"
 mkdir -p "$state_dir"
 
 me=$(gh api user --jq .login)
@@ -22,38 +21,43 @@ current=$(gh api graphql -f q="is:pr is:open org:demaai reviewed-by:$me -author:
       nodes {
         ... on PullRequest {
           url title author { login } headRefOid
-          commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
-          reviews(author: $me, last: 1) { nodes { state commit { oid } } }
+          reviews(author: $me, last: 1) { nodes { state submittedAt commit { oid } } }
+          reviewThreads(first: 100) {
+            nodes {
+              isResolved
+              first: comments(first: 1) { nodes { author { login } } }
+              last: comments(last: 1) { nodes { author { login } createdAt } }
+            }
+          }
         }
       }
     }
-  }' | jq -c '
+  }' | jq -c --arg me "$me" '
     [.data.search.nodes[] | select(.url)
       | (.reviews.nodes[0] // null) as $mine
-      | select($mine != null and $mine.state != "APPROVED"
-          and $mine.commit.oid != .headRefOid)
+      | select($mine != null and $mine.state != "APPROVED")
+      | [.reviewThreads.nodes[] | select(.first.nodes[0].author.login == $me)] as $threads
+      | ([$threads[] | .last.nodes[0] | select(.author.login != $me) | .createdAt] | max) as $reply
       | {key: .url, value: {
           title, author: .author.login, head: .headRefOid,
-          ci: (.commits.nodes[0].commit.statusCheckRollup.state // null)}}]
+          pushed: (.headRefOid != $mine.commit.oid),
+          replied: ($reply != null and $reply > $mine.submittedAt),
+          answered: (($threads | length) > 0 and all($threads[];
+            .isResolved or .last.nodes[0].author.login != $me)),
+          mark: "\(.headRefOid) \($reply // "")"}}]
     | from_entries')
 
 previous=$(cat "$state" 2>/dev/null || echo '{}')
-now=$(date +%s)
 
-# Carry over when each head was first seen and whether it was printed; a new
-# head starts the settle time over. "due" marks heads to print now.
-next=$(jq -c -n --argjson cur "$current" --argjson prev "$previous" \
-  --argjson now "$now" --argjson settle "$settle" '
+# "printed" is the last state printed per PR, so each state is printed once.
+next=$(jq -c -n --argjson cur "$current" --argjson prev "$previous" '
   $cur | with_entries(
-    ($prev[.key] // null) as $p
-    | .value += (if $p != null and $p.head == .value.head
-        then {since: $p.since, printed: $p.printed}
-        else {since: $now, printed: false} end)
-    | .value.due = (.value.printed == false and .value.since <= $now - $settle
-        and ((.value.ci | IN("PENDING", "EXPECTED") | not) or .value.since <= $now - 3600)))')
+    .value.printed = ($prev[.key].printed // null)
+    | .value.due = (.value.printed != .value.mark
+        and .value.answered and (.value.pushed or .value.replied)))')
 
 jq -c 'to_entries[] | select(.value.due)
   | {url: .key, title: .value.title, author: .value.author, head: .value.head}' <<<"$next"
 
-jq -c 'map_values(.printed = (.printed or .due) | del(.due))' <<<"$next" \
+jq -c 'map_values({printed: (if .due then .mark else .printed end)})' <<<"$next" \
   >"$state.tmp" && mv "$state.tmp" "$state"

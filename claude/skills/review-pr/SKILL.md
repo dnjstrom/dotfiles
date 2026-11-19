@@ -337,6 +337,10 @@ before anything is posted and ask "Approve the PR?". A yes approves it.
 **Unattended,** nothing is asked:
 
 - Comments survived: post them in step 5, as above.
+- A re-review left a thread of Daniel's open because a reply pushes
+  back, asks him something or defers the fix: post any comments that
+  survived, but don't approve. The recommendation is **Escalate**, so
+  Daniel answers the thread.
 - No comments, risk low or medium, and no check failing (deploy and
   approval-gated checks, such as dema-app's "Deploy to staging", don't
   count): approve in step 5. Daniel has authorised these approvals.

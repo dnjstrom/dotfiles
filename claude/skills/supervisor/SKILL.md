@@ -1,6 +1,6 @@
 ---
 name: supervisor
-description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience, and re-review PRs Daniel reviewed once their authors push fixes. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
+description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience, and re-review PRs Daniel reviewed once their authors answer his comments. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
 argument-hint: [tick]
 disable-model-invocation: true
 ---
@@ -48,11 +48,11 @@ event needed nothing.
 - `pr {url, title, changes}`: one of Daniel's PRs changed. Handle it as
   in step 3.
 - `rereview {url, title, author, head}`: Daniel reviewed this PR
-  without approving, and its author has since pushed and stopped for 15
-  minutes. Re-review it so the author isn't left waiting on Daniel: run
-  `review-window.sh <url>`. The
-  unattended review covers the new commits and Daniel's earlier
-  threads, and approves when nothing major is left.
+  without approving, and its author has since resolved or replied to
+  every thread he started. Re-review it so the author isn't left
+  waiting on Daniel: run `review-window.sh --rereview <url>`. The
+  unattended review covers the new commits and replies, resolves the
+  threads that were addressed, and approves when nothing major is left.
 - `slack {channel, ts, from, urls, text}`: a message in a review channel
   with PR links not seen before (`text` is its first 600 characters).
   Apply step 2's rules to decide whether it's a review request, and if

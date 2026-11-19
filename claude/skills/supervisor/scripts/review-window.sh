@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Starts an unattended `/review-pr` in a detached tmux window ("rv <repo>#<n>")
 # for each PR URL given, unless the PR doesn't need one. With --drain, first
-# retries PRs queued by earlier runs. Prints one line per PR:
+# retries PRs queued by earlier runs. With --rereview, the URLs are PRs whose
+# authors answered Daniel's review: they're re-reviewed even at a head he
+# already reviewed. Prints one line per PR:
 #   launched <url>   started a review window
 #   queued <url>     SUPERVISOR_MAX_REVIEWS review windows already open; retried
 #                    on the next --drain
 #   skip <url>: <reason>
 #
-# A PR is skipped when it's held, closed, a draft, Daniel's own, already
-# reviewed by Daniel at its current head commit, or already launched at that
+# A PR is skipped when it's held, closed, a draft, Daniel's own, or being
+# reviewed in an open window, and (without --rereview) when Daniel already
+# reviewed it at its current head commit or a review was launched at that
 # commit. Holds live in $state_dir/holds, one per line: the PR URL, then the
 # condition for lifting it (e.g. "until Jungha asks for a review in Slack").
 # The supervisor adds and removes them.
@@ -22,17 +25,24 @@ max="${SUPERVISOR_MAX_REVIEWS:-10}"
 mkdir -p "$state_dir"
 touch "$queue" "$launched" "$holds"
 
+# Queue lines are "<url>" or "<url> rereview".
 urls=()
 if [ "${1:-}" = --drain ]; then
   shift
-  while read -r url; do [ -n "$url" ] && urls+=("$url"); done <"$queue"
+  while read -r line; do [ -n "$line" ] && urls+=("$line"); done <"$queue"
   : >"$queue"
 fi
-urls+=("$@")
+if [ "${1:-}" = --rereview ]; then
+  shift
+  for url in "$@"; do urls+=("$url rereview"); done
+else
+  urls+=("$@")
+fi
 
 me=$(gh api user --jq .login)
 
-for url in "${urls[@]}"; do
+for entry in "${urls[@]}"; do
+  read -r url mode <<<"$entry"
   if ! [[ $url =~ ^https://github\.com/([^/]+)/([^/]+)/pull/([0-9]+) ]]; then
     echo "skip $url: not a PR URL"
     continue
@@ -51,14 +61,18 @@ for url in "${urls[@]}"; do
     continue
   fi
   head=$(jq -r '.headRefOid' <<<"$pr")
-  reason=$(jq -r --arg me "$me" '
+  reason=$(jq -r --arg me "$me" --arg mode "${mode:-}" '
     .headRefOid as $head
     | if .state != "OPEN" then "\(.state | ascii_downcase)"
     elif .isDraft then "draft"
     elif .author.login == $me then "own PR"
-    elif any(.reviews[]; .author.login == $me and .commit.oid == $head) then "already reviewed at head"
+    elif $mode != "rereview" and any(.reviews[]; .author.login == $me and .commit.oid == $head)
+      then "already reviewed at head"
     else "" end' <<<"$pr")
-  if [ -z "$reason" ] && grep -qx "$url $head" "$launched"; then
+  if [ -z "$reason" ] && tmux list-windows -a -F '#{window_name}' | grep -qxF -e "rv $repo#$number" -e "⚑ rv $repo#$number"; then
+    reason="review window already open"
+  fi
+  if [ -z "$reason" ] && [ "$mode" != rereview ] && grep -qx "$url $head" "$launched"; then
     reason="already launched at head"
   fi
   if [ -n "$reason" ]; then
@@ -68,7 +82,7 @@ for url in "${urls[@]}"; do
 
   running=$(tmux list-windows -a -F '#{window_name}' | grep -c '^rv ' || true)
   if [ "$running" -ge "$max" ]; then
-    grep -qx "$url" "$queue" || echo "$url" >>"$queue"
+    grep -qx "$entry" "$queue" || echo "$entry" >>"$queue"
     echo "queued $url"
     continue
   fi
