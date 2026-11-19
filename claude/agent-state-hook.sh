@@ -23,6 +23,10 @@
 #
 # The supervisor session's turns are routine ticks: its done state is cleared
 # instead of shown, and it rings the bell itself when it needs Daniel.
+#
+# Every other session's running, done and needs-input states are also logged
+# to the supervisor's events.jsonl, which its watcher streams to it (see
+# claude/skills/supervisor/scripts/watch.sh).
 
 read -r -d '' judge_prompt <<'EOF' || true
 You check the final message of a coding agent's turn. The agent works for
@@ -51,6 +55,15 @@ judge_schema='{"type":"object","properties":{"proceed":{"type":"boolean"},"reaso
 input=$(cat)
 session=$(jq -r '.session_id' <<<"$input")
 markers="${TMPDIR:-/tmp}/claude-running-subagents/$session"
+
+log_event() {
+  local dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-supervisor"
+  if [ -n "${CLAUDE_SUPERVISOR:-}" ] || [ ! -d "$dir" ]; then
+    return
+  fi
+  jq -n -c --arg event "$1" --arg session "$session" --arg pane "${TMUX_PANE:-}" \
+    '{ts: (now | floor), event: $event, sessionId: $session, pane: $pane}' >>"$dir/events.jsonl"
+}
 
 ring_bell() {
   if [ -z "${TMUX_PANE:-}" ] ||
@@ -99,11 +112,17 @@ case "$1" in
       fi
     fi
     @agentState@ --agent claude --state "$1"
+    log_event "$1"
     ring_bell
     ;;
   needs-input)
     @agentState@ --agent claude --state "$1"
+    log_event "$1"
     ring_bell
+    ;;
+  running)
+    @agentState@ --agent claude --state "$1"
+    log_event "$1"
     ;;
   *)
     @agentState@ --agent claude --state "$1"

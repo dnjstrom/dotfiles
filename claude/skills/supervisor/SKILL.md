@@ -23,12 +23,42 @@ lives in `~/.local/state/claude-supervisor/` (`$STATE` below).
    prompt `/supervisor tick`. Tell Daniel the actual next run time from the
    result, and that recurring jobs expire after 7 days, so the session
    needs a restart weekly.
-3. Run a tick now.
+3. Run a tick now. It arms the watcher.
+
+## Watcher
+
+Between ticks, `watch.sh` streams events as they happen. Arm it with
+`Monitor`: command `bash ~/.claude/skills/supervisor/scripts/watch.sh`,
+description `supervisor events`, `timeout_ms` 1800000. Arm it at the
+start of every tick, and again whenever a notice says it expired or
+exited during Daniel's hours (weekdays 07–17). A watcher that finds
+another one running exits at once without output, so re-arming is
+always safe; ignore those exits.
+
+Each event line starts with its kind. Handle it as below, then print a
+digest of what changed (step 4), or nothing but "No changes." when the
+event needed nothing.
+
+- `session {…, event, sessionId}`: a session ended its turn (`done`) or
+  shows a permission dialog (`needs-input`) and hasn't had a new prompt
+  for 3 minutes. Run `sessions.sh` and apply step 1's rules to that
+  session only, on its current state; the event may be stale by then.
+  For an unattended review session, also read new `reviews.log` lines
+  (step 2's last paragraph).
+- `pr {url, title, changes}`: one of Daniel's PRs changed. Handle it as
+  in step 3.
+- `slack {channel, ts, from, urls, text}`: a message in a review channel
+  with PR links not seen before (`text` is its first 600 characters).
+  Apply step 2's rules to decide whether it's a review request, and if
+  it is, run `review-window.sh <urls…>` with its URLs (no `--drain`).
+- `slack-error {error}`: Slack polling failed, e.g. the connector needs
+  re-authenticating. Report it under "Needs you"; the tick's own Slack
+  read still runs.
 
 ## Tick
 
-Keep each tick quiet: act, then print only what changed. Work through
-these in order.
+Keep each tick quiet: act, then print only what changed. First arm the
+watcher (see Watcher), then work through these in order.
 
 ### 1. Sessions
 
@@ -109,8 +139,9 @@ count in `$STATE/reviews-seen`).
 
 ### 3. Daniel's PRs
 
-Run `prs.sh`. It prints one line per PR of Daniel's that changed since
-its last run. For a new review, new unresolved threads or new comments,
+The watcher runs `prs.sh` every 90 seconds and passes on each change as
+a `pr` event; the tick doesn't run it, since each run consumes the
+changes it prints. For a new review, new unresolved threads or new comments,
 find the session that opened the PR (its `prs` in step 1). If it's
 idle, tell it with `SendMessage` and ask it to address them with the
 `address-pr-comments` skill (which shows contentious replies to Daniel

@@ -525,7 +525,9 @@ in
         # vault into context (claude/notes-index.sh). PermissionRequest and Stop
         # also ring the bell in the pane, so waiting for input is audible, and
         # Stop first lets Haiku decide whether a turn ending on a routine
-        # question should just continue (claude -p, hence claude-code).
+        # question should just continue (claude -p, hence claude-code). The
+        # running, needs-input and done states are also logged for the
+        # supervisor's watcher (claude/skills/supervisor/scripts/watch.sh).
         hooks =
           let
             agentStateHook = pkgs.writeShellApplication {
