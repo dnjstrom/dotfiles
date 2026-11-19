@@ -1,8 +1,9 @@
 """tmux status-right segment showing Claude subscription usage.
 
 Shows the claude.ai subscription usage limits that Claude Code's status line
-command caches (see claude/statusline.sh), e.g. "5h 23% 2h14m 7d 41% 3d5h":
-percentage used per window and time until it resets. Deployed by
+command caches (see claude/statusline.sh), e.g. "24h 23% 9h14m 7d 41% 3d5h":
+percentage used per window and time until it resets. The 24h window is a
+daily budget of a 7th of the weekly limit, so it can pass 100%. Deployed by
 configuration.nix as ~/.config/tmux/tmux-claude-usage and run by tmux.conf.
 
 The percentage is colored by how much of the window would be used by its
@@ -11,7 +12,7 @@ out, or nearly). Pace only counts awake time (outside SLEEP_FROM-SLEEP_TO),
 so nights don't make usage look lighter than it is. The first quarter of a
 window counts as a quarter elapsed, so an early burst doesn't extrapolate
 wildly. A window past its reset time (or missing from the cache) has nothing
-used yet, so it shows as full and untouched, e.g. "5h 0% 5h0m", rather than
+used yet, so it shows as full and untouched, e.g. "24h 0% 1d0h", rather than
 vanishing. Nothing is printed when there is no cache.
 """
 
@@ -30,7 +31,7 @@ DAY = 24 * HOUR
 
 # Cache key, label and length in seconds of each window.
 WINDOWS = [
-    ("five_hour", "5h", 5 * HOUR),
+    ("one_day", "24h", DAY),
     ("seven_day", "7d", 7 * DAY),
 ]
 

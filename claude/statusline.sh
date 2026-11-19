@@ -5,9 +5,19 @@
 # rate_limits is absent until the session's first API response, so the file
 # is only written when it's present, keeping the last known values meanwhile.
 # Every running session writes the cache, including idle ones whose values
-# date from their last API response, so each window is merged with what's
-# cached rather than overwritten: the later reset time is the newer window,
-# and within the same window the higher percentage is the newer reading.
+# date from their last API response, so the weekly window is merged with
+# what's cached rather than overwritten: the later reset time is the newer
+# window, and within the same window the higher percentage is the newer
+# reading.
+#
+# The plan has no 5h limit, so as a daily budget the cache also holds a
+# one_day window: the 24h period of the weekly window we're in (they end at
+# its reset time minus whole days), with its usage as a share of a 7th of
+# the weekly limit. It starts from the last weekly reading cached before the
+# day began, so usage only Claude Code doesn't report (e.g. claude.ai) since
+# that reading counts towards the day. A week following the cached one
+# starts from 0; with no reading from either, the day starts from the
+# current reading.
 
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/claude-usage.json"
 limits=$(jq -c '.rate_limits // empty')
@@ -22,10 +32,29 @@ if [ -n "$limits" ]; then
       elif $a.resets_at != $b.resets_at then [$a, $b] | max_by(.resets_at)
       else $a + {used_percentage: ([$a, $b] | map(.used_percentage) | max)}
       end;
-    . + {
-      five_hour: newer(.five_hour; $cached.five_hour),
-      seven_day: newer(.seven_day; $cached.seven_day)
-    }
+    newer(.seven_day; $cached.seven_day) as $week
+    | {seven_day: $week}
+    + if $week != null and $week.resets_at > now then
+        ($week.resets_at
+          - (($week.resets_at - now) / 86400 | ceil) * 86400 + 86400
+        ) as $day_end
+        | (if $cached.seven_day.resets_at == $week.resets_at then
+             if $cached.one_day.resets_at == $day_end
+             then $cached.one_day.start_percentage
+             else $cached.seven_day.used_percentage
+             end
+           elif $cached.seven_day.resets_at == $week.resets_at - 7 * 86400
+           then 0
+           else $week.used_percentage
+           end) as $start
+        | {one_day: {
+            used_percentage:
+              ([7 * ($week.used_percentage - $start), 0] | max),
+            resets_at: $day_end,
+            start_percentage: $start
+          }}
+      else {}
+      end
   ' <<<"$limits" >"$cache.tmp.$$"
   mv "$cache.tmp.$$" "$cache"
 fi
