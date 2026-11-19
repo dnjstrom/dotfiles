@@ -23,6 +23,13 @@ key = "L"
 mods = "Command"
 chars = "\u001b[24~"
 
+# Cmd+K sends F11, which opens the fzf window switcher (see tmux.conf). This
+# replaces Alacritty's default Cmd+K (clear scrollback).
+[[keyboard.bindings]]
+key = "K"
+mods = "Command"
+chars = "\u001b[23~"
+
 [window]
 decorations = "buttonless"
 dynamic_padding = true
