@@ -209,7 +209,7 @@ in
         { app = "/Applications/Spotify.app"; }
         # Separates the pinned apps from running unpinned ones, which get no
         # divider of their own with show-recents off.
-        { spacer.small = false; }
+        { spacer.small = true; }
       ];
     };
   };
