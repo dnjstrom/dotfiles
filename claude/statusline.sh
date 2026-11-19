@@ -13,10 +13,9 @@
 # the cache also holds a one_day window: today's usage, until local midnight,
 # as a share of a 7th of the weekly limit. It starts from the last weekly
 # reading cached before the day began, so usage only Claude Code doesn't
-# report (e.g. claude.ai) since that reading counts towards the day. When
-# the weekly window resets during the day, the day keeps what it used of the
-# old week (start_percentage goes negative); a week following the cached one
-# starts from 0, and with no reading from either, from the current reading.
+# report (e.g. claude.ai) since that reading counts towards the day. A new
+# weekly window restarts the day too: from 0 when it follows the cached
+# week, and otherwise from the current reading.
 
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/claude-usage.json"
 limits=$(jq -c '.rate_limits // empty')
@@ -33,16 +32,16 @@ if [ -n "$limits" ]; then
       else $a + {used_percentage: ([$a, $b] | map(.used_percentage) | max)}
       end;
     newer(.seven_day; $cached.seven_day) as $week
-    | ($cached.one_day | if .resets_at == $day_end then . else null end)
-      as $today
-    | ($today.used_percentage // 0) / 7 as $carry
     | {five_hour: newer(.five_hour; $cached.five_hour), seven_day: $week}
     + if $week != null and $week.resets_at > now then
         (if $cached.seven_day.resets_at == $week.resets_at then
-           $today.start_percentage // $cached.seven_day.used_percentage
+           if $cached.one_day.resets_at == $day_end
+           then $cached.one_day.start_percentage
+           else $cached.seven_day.used_percentage
+           end
          elif $cached.seven_day.resets_at == $week.resets_at - 7 * 86400
-         then -$carry
-         else $week.used_percentage - $carry
+         then 0
+         else $week.used_percentage
          end) as $start
         | {one_day: {
             used_percentage:
