@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context and architecture reviewers plus specialists, verifying every finding before posting inline comments as one GitHub review without waiting for approval; a review with no comments waits for Daniel to approve the PR, or with `--unattended` (started by `supervisor`) approves it when the risk is medium or lower and escalates otherwise. Daniel's own PRs and local work get a stricter self-review, presented locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
+description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context and architecture reviewers plus specialists, verifying every finding before posting inline comments as one GitHub review without waiting for approval; a review with no comments waits for Daniel to approve the PR, or with `--unattended` (started by `supervisor`) approves it when the risk is medium or lower and escalates otherwise. Daniel's own PRs and local work get a stricter self-review, presented locally, which also runs the repo's CI review bot prompt locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
 argument-hint: [PR URL | owner/repo#number | local branch | repo path]
 ---
 
@@ -142,6 +142,26 @@ its area, not only when it clearly does.
   start a stack for it: without a running app it reviews the code and
   the PR's screenshots, and says so.
 
+### CI bot (self-reviews only)
+
+Dema repos run a Claude review bot on every PR once it's out of draft
+(the shared `claude-code-review.yml` in `demaai/github-workflows`). In
+a self-review, run that bot's own prompt, model and effort on the
+changes too, so what it would flag gets fixed before Daniel marks the
+PR ready. Launch it in the same message as the reviewers, as a
+background Bash command:
+
+```sh
+python3 ~/.claude/skills/review-pr/scripts/ci_bot_review.py <repo path> <diff base> [--intent <plan file>]
+```
+
+The diff base is the merge-base SHA (in PR mode, of the head SHA and
+`origin/<baseRefName>`, run in the review checkout). Pass `--intent`
+when a caller gave a plan file. Exit code 3 means the repo has no bot:
+skip it without comment. Its reply ends in a json block of findings:
+treat them as one more reviewer's, with `important` as `major`, `nit`
+as `minor`, and evidence `confirmed`.
+
 While they run, tell the user what each reviewer covers. Don't predict
 results. Then invoke the `explain` skill with the Skill tool on the PR
 (its URL, or in local mode the branch's ticket or the branch), even
@@ -209,6 +229,11 @@ Treat reviewer output as claims, not facts. Before drafting comments:
   - **Suggestions:** every other verified finding, nits, optional
     refactors and comment-discipline findings included. Drop only what
     was refuted, what's pre-existing, and broad tech-strategy debates.
+  - **CI bot findings that were refuted** will likely still be raised
+    on the PR. Keep them in the dropped list marked "CI bot will raise
+    this", each with a one-sentence explanation for the PR description
+    that pre-empts it (the bot treats a change explained there as
+    intentional).
   - There's no cap on the number of findings. Skip the rest of this
     step except the dropped list at the end.
 - **The author owns the PR.** Assume they tested the main path and
@@ -311,7 +336,8 @@ Present in the terminal:
 3. **Suggestions,** each with file:line and a fix.
 4. **Assumptions, risks and missing decisions** the change surfaced.
 5. **Summary:** the short `explain` summary from step 2.
-6. **Dropped** findings, from step 3, including any moot pending rework.
+6. **Dropped** findings, from step 3, including any moot pending rework
+   and the refuted CI bot findings with their explanations.
 
 Offer to apply fixes in the checkout the PR branch lives in, but don't
 edit anything unasked.

@@ -176,7 +176,9 @@ listed in steps 6 and 8 and in *Review loops*.
      (e.g. an existing branch was reused), put the issue ID in the PR
      description so the integration still links it.
    - `git push -u`, then open a draft PR with `gh pr create --draft`,
-     its body written with the `write-pr-description` skill. For a UI
+     its body written with the `write-pr-description` skill, given the
+     review's "CI bot will raise this" explanations so the description
+     pre-empts them. For a UI
      change, add the current before/after screenshots as the repo's
      visual-evidence workflow describes; leave its Linear update to the
      `admin` drafts in step 9. Never force-push and never mark the PR
