@@ -115,6 +115,7 @@ in
       "docker-desktop"
       "handy"
       "obsidian"
+      "drata-agent"
     ];
   };
 
