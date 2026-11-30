@@ -484,6 +484,12 @@ in
       '';
       settings = {
         theme = "auto";
+        # No Co-Authored-By trailer on commits or "Generated with Claude
+        # Code" line on PRs.
+        attribution = {
+          commit = "";
+          pr = "";
+        };
         permissions.defaultMode = "auto";
         # The notes vault (see context above) is edited from any project.
         permissions.additionalDirectories = [ "/Users/daniel/notes" ];
