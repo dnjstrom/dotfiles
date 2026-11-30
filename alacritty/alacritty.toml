@@ -30,6 +30,13 @@ key = "K"
 mods = "Command"
 chars = "\u001b[23~"
 
+# Claude Code copies a selection via pbcopy and OSC 52 at once (no setting
+# turns either off), so Alacritty's pasteboard write sometimes loses the race
+# and shows "Unable to store text in clipboard" although the copy succeeded.
+# Show only errors in the message bar.
+[debug]
+log_level = "Error"
+
 [window]
 decorations = "buttonless"
 dynamic_padding = true
