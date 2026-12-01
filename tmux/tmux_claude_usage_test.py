@@ -129,9 +129,9 @@ class Pace(unittest.TestCase):
         self.assertEqual(one_day(now, 70, self.DAY_END)[3], "yellow")
 
     def test_24h_paces_over_work_hours_by_default(self):
-        # 4 of 9 work hours have passed by noon: projected = 2.25 × used. By
-        # awake hours (5 of 17) 31% would be red.
-        for used, expected in [(31, "default"), (32, "yellow")]:
+        # 5 of 10 work hours (07:00-17:00) have passed by noon: projected =
+        # 2 × used. By awake hours (5 of 17) 34.9% would be red.
+        for used, expected in [(34.9, "default"), (35, "yellow")]:
             usage = {"one_day": window(used, self.DAY_END)}
             self.assertEqual(windows(usage, NOON, tz=UTC)[0][3], expected)
 

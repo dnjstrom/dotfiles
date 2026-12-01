@@ -30,7 +30,7 @@ from datetime import time as clock
 # Local hours (0-23) from and to which usage is expected; may wrap past
 # midnight.
 AWAKE = (7, 0)
-WORK = (8, 17)
+WORK = (7, 17)
 
 HOUR = 3600
 DAY = 24 * HOUR
