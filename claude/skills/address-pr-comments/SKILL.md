@@ -96,12 +96,13 @@ If nothing is left, say so and stop.
 For each comment, read the code it refers to at the head SHA and decide
 whether its claim holds. Then pick one outcome:
 
-- **Fix:** the point is valid, and fixing it fits the PR's scope.
-  A `nit` or `non-blocking` comment leans towards Fix when the fix is
-  cheap and correct.
-- **Defer:** the point is valid, but fixing it would grow the PR beyond
-  its intent (a refactor of existing code, a separate feature, a change
-  to other services). It gets a follow-up Linear ticket.
+- **Fix:** the point is valid. This is the default for a valid point,
+  even when it touches code next to the PR's change or a sibling PR in
+  the same stack: fold it in rather than split it off.
+- **Defer:** the point is valid, but fixing it would be major scope
+  creep (a separate feature, a refactor well beyond the PR, a change to
+  another service). It gets a follow-up Linear ticket only if it must
+  happen; otherwise say so in the reply and drop it.
 - **Reject:** the claim doesn't hold, or the suggested fix isn't
   appropriate (it breaks something, contradicts repo guidance or the
   PR's intent, or a better fix exists). Name the concrete reason.
@@ -130,8 +131,8 @@ First ask about each Clarify item with `AskUserQuestion`, one question
 per item, with the code excerpt, the possible readings as options and a
 recommended one. Retriage them with the answers.
 
-Have `admin` draft a follow-up ticket for each Defer (draft mode, in the
-PR's ticket's team and project, linked to it).
+Have `admin` draft a follow-up ticket for each Defer whose work must
+happen (draft mode, in the PR's ticket's team and project, linked to it).
 
 Then show:
 
@@ -139,7 +140,7 @@ Then show:
   what will change, or why not → whether the thread will be resolved
   (see *Resolving* in the Reply step)
 - for every contentious comment, the full draft reply, numbered
-- for every Defer, `admin`'s ticket draft
+- for every Defer, `admin`'s ticket draft, or that it's dropped
 - the review loop results, if a plan was validated
 
 Stop until Daniel approves. Approval covers the triage, the contentious

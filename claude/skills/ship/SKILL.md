@@ -212,11 +212,12 @@ listed in steps 6 and 8 and in *Review loops*.
    - review suggestions left unapplied
    - the `admin` drafts in full, or that there's nothing for Linear
    - the `explain` output, as it came
-   Stop there. Daniel reviews the draft PRs and marks them ready. Post
+   Stop there. Daniel reviews the draft PRs; `request-review` then brings
+   them up to date, marks them ready and posts the review request. Post
    the `admin` drafts yourself, exactly as approved, only once they're
    explicitly approved; nothing gets posted to Linear without that
    sign-off. Changes Daniel asks for go back through steps
-   6–8. Finally, offer the `request-review` skill.
+   6–8. Finally, offer `request-review` for that.
 
 ## Review loops
 

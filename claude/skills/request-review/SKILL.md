@@ -1,6 +1,6 @@
 ---
 name: request-review
-description: Draft a Slack message that requests reviews on one or more open PRs for a Linear ticket, in the format used in #mission-experience-internal, and post it to that channel straight away, without asking for approval. Use when asked to request reviews, announce PRs for review, or write a review-request Slack message.
+description: Mark one or more draft PRs for a Linear ticket ready (up to date with their base, CI green) and draft a Slack message that requests reviews on them, in the format used in #mission-experience-internal, and post it to that channel straight away, without asking for approval. Use when asked to request reviews, announce PRs for review, or write a review-request Slack message.
 argument-hint: [Linear ticket ID] [PR URLs…]
 ---
 
@@ -16,6 +16,19 @@ Daniel names another channel.
 - The Linear ticket: its ID, title and URL.
 - Each PR: repo, number and URL, and what it does. Read the PR title and
   description (`gh pr view <url> --json title,body`) rather than guessing.
+
+## Prepare the PRs
+
+Asking for this skill is Daniel's sign-off on the drafts, so get each PR
+ready before posting, in merge order:
+
+- Bring it up to date: `git fetch`, merge `origin/<base>` (merge, not
+  rebase; for a stacked PR, its parent branch), and push if that added
+  commits. Stop and report on a conflict that needs a judgement call.
+- Wait for CI with `gh pr checks --watch`. Fix a failure the merge
+  caused and push; rerun an unrelated one once. Don't post while a PR
+  is red: report which check fails instead.
+- Mark it ready with `gh pr ready` if it's a draft.
 
 ## Format
 

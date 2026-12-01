@@ -409,6 +409,11 @@ in
           Daniel's: product or design trade-offs, scope changes, or
           anything hard to reverse or outward-facing. Ask such
           questions together, early, each with a recommendation.
+          Write each one for a reader who has lost the thread: the
+          problem in one plain sentence, what each option means in
+          practice and what it changes for users, with no ticket IDs,
+          code names or jargon left unexplained. In AskUserQuestion,
+          give each short option label its meaning in the description.
         - Finish the whole job: carry a change through to everything
           it affects (callers, tests, docs, config, types, notes)
           rather than leaving it for Daniel to spot. This covers the
@@ -418,6 +423,14 @@ in
           linters and type checks, exercise the changed path, and
           read back what was produced. Say what was not verified and
           why.
+        - For a UI change, look at the rendered result as a user
+          would: screenshot every affected state at a narrow and a
+          wide size, judge each screen as a whole against the design
+          (or the best neighbouring screen), and fix the weakest
+          things, not only the one reported. Follow the design; each
+          deviation needs a stated reason. For a layout rework, have a
+          UX-focused subagent review the screenshots before reporting
+          back.
         - Before pushing, review the diff as a reviewer would: unclear
           names, missing tests, unhandled edge cases, unexplained
           decisions. Fix them, or explain the decision in the PR
@@ -428,15 +441,38 @@ in
           changes or workarounds that need a later ticket; when
           something truly belongs in separate work, say so and
           record it in the notes task.
-        - Don't hand back steps that can be run directly. End with a
-          short summary: what changed, the assumptions made, and
-          anything Daniel needs to decide or do.
+        - Don't hand back steps that can be run directly, web UI ones
+          included (a dex stack, staging, Sentry or another console):
+          do them in Chrome (`claude-in-chrome`), which has Daniel's
+          sign-ins. Sign in to a dex stack with its `__dex/sign-in`
+          URL; elsewhere, ask Daniel to sign in only when a page
+          requires it. Open a URL yourself before handing it over. When a
+          permission check, the auto-mode classifier or a rule here
+          holds a command back (a commit, `gh pr ready`, a production
+          deploy, a delete), don't give Daniel a `!` command to paste:
+          ask whether to run it, and run it once Daniel says yes.
+        - End with a short summary: what changed, the assumptions
+          made, and anything Daniel needs to decide or do.
+        - In replies, give every PR, ticket, CI run, deploy or preview
+          mentioned as its full URL, not a bare number like #1376 or
+          EXP-1214 ("link the PRs" means print their URLs, not edit
+          PR bodies). Draw diagrams as ASCII: mermaid isn't rendered
+          in the terminal.
 
         # Pull requests
 
-        Open every PR as a draft (`gh pr create --draft`), and never mark
-        one ready for review (`gh pr ready`): Daniel reviews the draft and
-        marks it ready.
+        Open every PR as a draft (`gh pr create --draft`). Mark one ready
+        for review (`gh pr ready`) only when Daniel says to, or through
+        the `request-review` skill: Daniel reviews the draft first.
+
+        # Machine and Claude setup
+
+        `~/dotfiles` (nix-darwin and home-manager; see its AGENTS.md)
+        declares this machine and Claude's own setup. Install tools
+        there, never imperatively (`brew install`, `gh extension
+        install`, `npm i -g`, `uv tool install`). Record a preference
+        that holds beyond one project there too: in these instructions,
+        a skill or a permission rule, not in auto-memory.
 
         # dex
 
@@ -458,7 +494,9 @@ in
         prints nothing. If it prints anything, leave the name alone. Name
         it with `tmux rename-window -t "$TMUX_PANE" '<name>'`. Keep the
         name short and memorable, 1–2 words that describe the topic
-        (e.g. "Sentry noise", "dex previews").
+        (e.g. "Sentry noise", "dex previews"). Name a window you create
+        for a new session (`tmux new-window -n`) the same way, from the
+        ticket's title rather than its ID.
 
         # Worklist and knowledge base
 
@@ -498,7 +536,8 @@ in
         # plan is approved); only history rewrites and marking a PR ready,
         # which is Daniel's call, still prompt in every permission mode.
         # So does applying this config (AGENTS.md): Daniel reviews the diff
-        # first, and Homebrew's zap cleanup can't be rolled back.
+        # first, and Homebrew's zap cleanup can't be rolled back. Imperative
+        # installs prompt too: tools belong in this config.
         permissions.ask = [
           "Bash(git push --force:*)"
           "Bash(git push -f:*)"
@@ -512,6 +551,12 @@ in
           "Bash(scripts/upgrade-system:*)"
           "Bash(./scripts/upgrade-system:*)"
           "Bash(nix develop --command apply-nix-darwin-configuration:*)"
+          "Bash(brew install:*)"
+          "Bash(gh extension install:*)"
+          "Bash(npm install -g:*)"
+          "Bash(npm i -g:*)"
+          "Bash(uv tool install:*)"
+          "Bash(pipx install:*)"
         ];
         effortLevel = "high";
         # The dex plugin, served straight from the local checkout so it

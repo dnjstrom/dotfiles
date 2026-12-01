@@ -67,8 +67,10 @@ moving parts, not a file-by-file list. 1–5 sentences or short bullets.>
   - migrations, backfills or one-off scripts to run;
   - config, secrets, environment variables or feature flags to set;
   - infrastructure or third-party setup;
-  - checks to make after deploy, and how to roll back if it isn't
-    trivial.
+  - checks to make after deploy.
+
+  No rollback procedures or constraints (the team doesn't write them),
+  and a release dependency is mentioned once, not chased.
 
   Each item is a concrete action (`- [ ]`), checked off (`- [x]`) once
   done, with the PR or ticket it depends on linked. Omit the section

@@ -1,8 +1,7 @@
 ---
 name: cleanup
-description: Clean up after a finished piece of work — check nothing is left undone, then delete its dex stack or workspace in ~/Dema.ai/workspaces (worktrees, branches, DBs) and kill its tmux window.
+description: Clean up after a finished piece of work — check nothing is left undone, then delete its dex stack or workspace in ~/Dema.ai/workspaces (worktrees, branches, DBs) and kill its tmux window. Use only when Daniel asks to clean up, including "/cleanup" written inside a message, never on your own initiative.
 argument-hint: [stack, ticket ID, branch or PR…] (default: what this session worked on)
-disable-model-invocation: true
 ---
 
 Clean up: $ARGUMENTS

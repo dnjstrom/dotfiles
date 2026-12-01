@@ -14,14 +14,14 @@ instructions describe. Stacks live in `~/Dema.ai/workspaces/<stack>`.
   branch. Without a Linear ticket (only if Daniel declined one), use a
   short kebab-case name instead of the ID. `-d` returns once the worktrees
   exist, so planning can continue while the stack installs.
-- Move the session there. If it already runs in the stack's folder
-  (`dex path <stack>`) or one of its checkouts, nothing to do.
-  Otherwise switch into the main repo's worktree with `EnterWorktree`
-  (`path: <stack folder>/<repo>`). If that's rejected (it only accepts
-  worktrees of a repo under the launch directory), work in the stack
-  with absolute paths and `git -C`, and tell the user that
-  `dex cd <stack>` followed by `claude` gives a session with the whole
-  stack as its cwd.
+- Work in the stack from the current session with absolute paths and
+  `git -C <stack folder>/<repo>`. Never call `EnterWorktree`: it locks
+  the session to one worktree, and Claude Code then refuses git on the
+  stack's other repos, `cd` to computed paths, compound commands, and
+  writes to the shared git directory (where `address-pr-comments` keeps
+  its state). If the session doesn't already run in the stack's folder
+  (`dex path <stack>`), tell the user that `dex cd <stack>` followed by
+  `claude` gives a session with the whole stack as its cwd.
 - Never edit a primary clone in `~/Dema.ai/repositories` directly.
 - For work outside dema's repos, or if `dex` isn't available, say so
   and use the current checkout on a new branch, named after the issue's

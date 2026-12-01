@@ -165,8 +165,32 @@ changes it prints. For a new review, new unresolved threads or new comments,
 find the session that opened the PR (its `prs` in step 1). If it's
 idle, tell it with `SendMessage` and ask it to address them with the
 `address-pr-comments` skill (which shows contentious replies to Daniel
-before posting). Report everything else as is: approvals, CI results,
-merges.
+before posting). Pass approvals, failed CI and merges to that session
+too, so its pane shows where the PR stands. On a merge, also ask it to
+watch, with `Monitor`, for the production deploy that includes the
+merge commit, then tell Daniel in its pane when it's live. With no
+owning session, report under "Needs you" that nobody watches the
+deploy. Report all of these in the digest as well.
+
+For a `conflicting with base` or `behind base` change, unless the PR is approved
+(updating it can dismiss the approval; report it instead), ask the idle
+owning session to bring the branch up to date as `address-pr-comments`
+step 5 does, run the checks and push; for a `gh stack` stack,
+`gh stack rebase` instead, asking Daniel before `gh stack push` since
+it force-pushes. With no owning session, report it under "Needs you".
+
+When Daniel asks you to merge or deploy ("merge what's done", "go
+ahead and deploy if appropriate"), do it yourself in this session:
+Daniel's message here is the go-ahead, and a relayed one isn't, so a
+session refuses it or its permission check blocks it. Per PR, check
+it's approved at its current head, CI is green, it isn't in
+`$STATE/holds`, its merge or deploy order (PR body's Rollout) is met
+and no deploy of that repo is already running. Then add it to the
+merge queue without updating the branch, which would dismiss the
+approval. For a deploy, also check it ships nothing unfinished from
+others. Report anything that fails a check under "Needs you". Tell
+the owning session what landed, so it runs its post-merge checks
+and updates its notes task.
 
 ### 4. Digest
 
