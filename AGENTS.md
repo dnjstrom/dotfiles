@@ -45,8 +45,8 @@ checks (`nix flake check`).
     supervise the others, whose `scripts/` are run in place from
     `~/.claude/skills/supervisor/`),
     wired via `programs.claude-code.agents`/`.skills`, plus
-    `agent-state-hook.sh` (pane state, bell, and the Stop-time Haiku
-    check that auto-continues routine questions), built into the script behind
+    `agent-state-hook.sh` (pane state, bell, and supervisor event log),
+    built into the script behind
     `programs.claude-code.settings.hooks`, as is `notes-index.sh` (the
     SessionStart hook indexing `~/notes`), and `statusline.sh`, built into
     the script behind `programs.claude-code.settings.statusLine`.
@@ -59,8 +59,10 @@ checks (`nix flake check`).
 
 - Match existing style: 2-space indentation everywhere, no trailing tooling
   beyond what's already configured (e.g. `luacheck` for `nvim/nvim.lua`).
-- Format `.nix` files with the flake's formatter (`nix fmt`) before
-  considering a change done.
+- Format changed `.nix` files with the flake's formatter
+  (`nix fmt <files>`) before considering a change done. Always pass the
+  files: the formatter is plain `nixfmt`, which without arguments reads
+  stdin and hangs.
 - Sanity-check Nix syntax with `nix-instantiate --parse configuration.nix`,
   and run the tests with `nix flake check`. Neither requires sudo; both are
   safe to run freely. New files must be `git add`ed (or `git add -N`) before

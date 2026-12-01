@@ -89,10 +89,8 @@ for entry in "${urls[@]}"; do
 
   # The window runs claude directly, without a login shell, so load the
   # ~/Dema.ai flake environment (dex, ty) the way an interactive shell would.
-  # caffeinate keeps the Mac awake for the review, as zshrc's claude alias
-  # does. CLAUDE_UNATTENDED_REVIEW tells the Stop hook not to auto-continue.
+  # caffeinate keeps the Mac awake for the review, as zshrc's claude alias does.
   tmux new-window -d -n "rv $repo#$number" -c "$HOME/Dema.ai" \
-    -e CLAUDE_UNATTENDED_REVIEW=1 \
     "direnv exec '$HOME/Dema.ai' caffeinate -s claude --name 'rv-$repo-$number' '/review-pr $url --unattended'"
   echo "$url $head" >>"$launched"
   echo "launched $url"

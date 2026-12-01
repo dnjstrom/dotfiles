@@ -534,9 +534,7 @@ in
         # "done" while background subagents are still running (see
         # claude/agent-state-hook.sh). SessionStart puts an index of the notes
         # vault into context (claude/notes-index.sh). PermissionRequest and Stop
-        # also ring the bell in the pane, so waiting for input is audible, and
-        # Stop first lets Haiku decide whether a turn waiting on a routine
-        # decision should just continue (claude -p, hence claude-code). The
+        # also ring the bell in the pane, so waiting for input is audible. The
         # running, needs-input and done states are also logged for the
         # supervisor's watcher (claude/skills/supervisor/scripts/watch.sh).
         hooks =
@@ -547,7 +545,6 @@ in
                 pkgs.coreutils
                 pkgs.jq
                 pkgs.tmux
-                unstable.claude-code
               ];
               text =
                 builtins.replaceStrings

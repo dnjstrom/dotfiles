@@ -18,7 +18,8 @@ mkdir -p "$state_dir"
 touch "$seen"
 
 oldest=$(($(date +%s) - 7200))
-# CLAUDE_SUPERVISOR keeps the Stop hook's question judge out of this run.
+# CLAUDE_SUPERVISOR keeps this run's Stop hook from marking or logging the
+# supervisor's pane.
 out=$(CLAUDE_SUPERVISOR=1 claude -p --model haiku --no-session-persistence \
   --allowedTools mcp__claude_ai_Slack__slack_read_channel \
   --output-format stream-json --verbose \
