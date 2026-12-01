@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: clean-pagination-change
+expected_outcome: |
+  A local self-review of a correct pagination change with boundary tests.
+  The review finds no blockers: its verdict is net-positive, and anything
+  it reports is a suggestion. It posts nothing anywhere.
+context:
+  scaffold_script: place-files.sh

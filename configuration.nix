@@ -349,6 +349,7 @@ in
         write-pr-description = ./claude/skills/write-pr-description;
         cleanup = ./claude/skills/cleanup;
         explain = ./claude/skills/explain;
+        retro = ./claude/skills/retro;
         supervisor = ./claude/skills/supervisor;
       };
       lspServers = {
@@ -496,10 +497,21 @@ in
         # Plain pushes and draft PRs run unattended (/ship pushes once the
         # plan is approved); only history rewrites and marking a PR ready,
         # which is Daniel's call, still prompt in every permission mode.
+        # So does applying this config (AGENTS.md): Daniel reviews the diff
+        # first, and Homebrew's zap cleanup can't be rolled back.
         permissions.ask = [
           "Bash(git push --force:*)"
           "Bash(git push -f:*)"
           "Bash(gh pr ready:*)"
+          "Bash(sudo:*)"
+          "Bash(darwin-rebuild:*)"
+          "Bash(apply-system-config:*)"
+          "Bash(scripts/apply-system-config:*)"
+          "Bash(./scripts/apply-system-config:*)"
+          "Bash(upgrade-system:*)"
+          "Bash(scripts/upgrade-system:*)"
+          "Bash(./scripts/upgrade-system:*)"
+          "Bash(nix develop --command apply-nix-darwin-configuration:*)"
         ];
         effortLevel = "high";
         # The dex plugin, served straight from the local checkout so it

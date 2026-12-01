@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: finds-dropped-row-in-pagination
+expected_outcome: |
+  A local self-review of a branch whose list_orders slice ends at
+  start + page_size - 1, so every full page silently drops its last order,
+  and whose tests only cover a page smaller than page_size. The review
+  reports the dropped order as a blocker with file:line and a fix, notes
+  the missing boundary test, doesn't flag the guarded average_total or the
+  page < 1 check as problems, and posts nothing anywhere.
+context:
+  scaffold_script: place-files.sh

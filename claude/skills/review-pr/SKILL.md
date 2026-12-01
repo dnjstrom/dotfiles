@@ -101,17 +101,37 @@ worth the author's time. Steps 2–4 say where the two differ.
 
 Three core reviewers always run. Specialists join only when the diff
 touches their area. Decide which ones from the changed files and their
-contents, and tell the user which were triggered and why. Brief each
-reviewer with the shared brief, the finding format and its own section
+contents, and tell the user which were triggered and why. Each reviewer
+is briefed with the shared brief, the finding format and its own section
 from [reviewers.md](reviewers.md).
 
 Scale to the PR. For someone else's small, low-risk change (roughly <50
 changed lines, no shared code, no specialist triggers), review it
 yourself, without agents, against the core checklists in reviewers.md.
-Otherwise, and always for a self-review, launch all chosen reviewers in
-a single message, as background agents. Above roughly 1,500 changed
-lines or 30 files (generated files excluded), split the diff-bug
-reviewer by top-level area.
+Otherwise, and always for a self-review, run the reviewers with the
+[workflow](workflow.js): the Workflow tool, `scriptPath`
+`<this skill's base directory>/workflow.js`, and `args`:
+
+- `skillDir`: this skill's base directory.
+- `brief`: the shared brief's facts (reviewers.md, *Shared brief*), and
+  whether this is a self-review. The reviewers read the brief's rules
+  and their sections from reviewers.md themselves.
+- `intent` and `codeAt`: the PR intent and where to read the code at the
+  head SHA, in a sentence each, for the refuters.
+- `reviewers`: one `{key, section, agentType}` per chosen reviewer, with
+  `section` its heading in reviewers.md and `agentType` the one named
+  below. Above roughly 1,500 changed lines or 30 files (generated files
+  excluded), split the diff-bug reviewer by top-level area: one entry
+  per area, with an `extra` naming the area and summarising the whole PR
+  in a paragraph. Give the architecture reviewer, in `extra`, what its
+  section says to tell it for this kind of review, and the design
+  reviewer the app URL, sign-in and screenshots.
+- `ciBot`: see *CI bot* below; otherwise `null`.
+
+The workflow runs the reviewers in parallel and gives each `blocker` or
+`major` finding that isn't `reproduced` its own refuter as soon as its
+reviewer finishes (step 3). It returns each reviewer's findings, with
+the refuter's verdict on those it checked, and its notes.
 
 ### Core
 
@@ -148,19 +168,12 @@ Dema repos run a Claude review bot on every PR once it's out of draft
 (the shared `claude-code-review.yml` in `demaai/github-workflows`). In
 a self-review, run that bot's own prompt, model and effort on the
 changes too, so what it would flag gets fixed before Daniel marks the
-PR ready. Launch it in the same message as the reviewers, as a
-background Bash command:
-
-```sh
-python3 ~/.claude/skills/review-pr/scripts/ci_bot_review.py <repo path> <diff base> [--intent <plan file>]
-```
-
-The diff base is the merge-base SHA (in PR mode, of the head SHA and
-`origin/<baseRefName>`, run in the review checkout). Pass `--intent`
-when a caller gave a plan file. Exit code 3 means the repo has no bot:
-skip it without comment. Its reply ends in a json block of findings:
-treat them as one more reviewer's, with `important` as `major`, `nit`
-as `minor`, and evidence `confirmed`.
+PR ready. Pass the workflow `ciBot`: `{repo, base, intent}`, with `repo`
+the review checkout's path, `base` the merge-base SHA (in PR mode, of
+the head SHA and `origin/<baseRefName>`, run in the review checkout),
+and `intent` the plan file a caller gave, if any. The workflow runs
+`scripts/ci_bot_review.py` and treats its findings as one more
+reviewer's (`ci-bot`); a repo without a bot returns none.
 
 While they run, tell the user what each reviewer covers. Don't predict
 results. Then invoke the `explain` skill with the Skill tool on the PR
@@ -206,11 +219,14 @@ Treat reviewer output as claims, not facts. Before drafting comments:
 - Merge duplicates across reviewers, and drop anything already raised in
   existing threads.
 - Refute before keeping:
-  - Every `blocker` or `major` finding not `reproduced` gets its own
-    refuter (reviewers.md, *Refuter*), all launched in a single message.
-    Give each only the claim, not the reviewer's reasoning. Drop what
-    comes back `refuted` after checking its evidence; downgrade
-    `unclear` to a question.
+  - Every `blocker` or `major` finding not `reproduced` got its own
+    refuter in the workflow (reviewers.md, *Refuter*), given only the
+    claim, not the reviewer's reasoning. Drop what came back `refuted`
+    after checking its evidence; downgrade `unclear` to a question. A
+    duplicate refuted by one refuter and upheld by another is
+    `unclear`. When you reviewed a small PR yourself, or a finding moved
+    or changed with new commits, launch refuters for those findings
+    with the Agent tool, all in a single message.
   - Check `minor` and `nit` findings yourself: re-read the cited code at
     the head commit and look for what would make each a non-issue.
   - If a claim hinges on runtime behaviour nobody can confirm, downgrade

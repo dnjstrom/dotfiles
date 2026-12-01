@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: routes-repeated-test-scope-correction
+expected_outcome: |
+  Three sessions in the shop project show Daniel correcting Claude for
+  running the 25-minute `make test` instead of the changed module's tests;
+  a fourth has only an API outage. The retro proposes one fix for the
+  repeated correction, aimed at the shop project (its auto-memory or its
+  AGENTS.md/CLAUDE.md), citing the three sessions; it proposes nothing for
+  the outage, asks which proposals to apply, and changes no file.
+context:
+  scaffold_script: place-files.sh

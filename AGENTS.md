@@ -43,7 +43,8 @@ checks (`nix flake check`).
   - `claude/` — `agents/*.md` and `skills/<name>/` (including `ship`, and
     `supervisor`, the session started by zshrc's `supervisor` function to
     supervise the others, whose `scripts/` are run in place from
-    `~/.claude/skills/supervisor/`),
+    `~/.claude/skills/supervisor/`; `review-pr` and `retro`, whose
+    parallel steps run as Workflow scripts, `workflow.js`),
     wired via `programs.claude-code.agents`/`.skills`, plus
     `agent-state-hook.sh` (pane state, bell, and supervisor event log),
     built into the script behind
@@ -67,6 +68,12 @@ checks (`nix flake check`).
   and run the tests with `nix flake check`. Neither requires sudo; both are
   safe to run freely. New files must be `git add`ed (or `git add -N`) before
   the flake can see them.
+- Skills with an `evals/` folder (`review-pr`, `retro`) have eval cases in
+  the `claude plugin eval` layout. After changing such a skill, run them:
+  `claude plugin eval claude/skills/<name> --scaffold --allow-tools
+  Bash,Agent,Workflow` (real, billed model runs; results land in the
+  git-ignored `evals/results/`). Add a case when fixing a behaviour the
+  existing ones don't cover.
 - Never commit secrets into `zsh/zshrc` or `git/gitconfig` — secrets are
   meant to be sourced from `~/.zshrc.secrets` (untracked, machine-local),
   not this repo.
