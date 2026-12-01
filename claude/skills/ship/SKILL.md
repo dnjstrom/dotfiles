@@ -192,11 +192,12 @@ listed in steps 6 and 8 and in *Review loops*.
      attempts.
 9. **Checkpoint: draft PRs** — the second checkpoint, once every PR is
    pushed and its CI is green (or the failure is recorded). Invoke
-   `admin` to draft any follow-up tickets and, only when reading it would
-   change what someone does (a scope change, a decision affecting
-   others, a blocker or question for someone else), a Linear comment;
-   never status changes or progress comments, which Linear's integration
-   and the PR description cover. Run the `explain` skill on the ticket
+   `admin` only if the work left something that must not get lost: a
+   known bug or risk left in place, a dropped requirement, a step after
+   shipping, a deferral Daniel agreed to, or news someone else has to
+   act on. Pass just those; unapplied suggestions and ideas stay in this
+   message, not in tickets. Otherwise skip it and say there's nothing
+   for Linear. Run the `explain` skill on the ticket
    (or the PR URLs when there's no ticket). Then present, in one message:
    - each PR's URL and CI status
    - for a UI change, the design option picked in step 6 (or why there
