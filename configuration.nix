@@ -4,8 +4,8 @@
 { pkgs, inputs, ... }:
 
 let
-  # claude-code releases far more often than the nixpkgs release branch picks
-  # it up, so that one package tracks nixpkgs-unstable instead.
+  # claude-code and gh-stack release far more often than the nixpkgs release
+  # branch picks them up, so those two packages track nixpkgs-unstable instead.
   unstable = import inputs.nixpkgs-unstable {
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;

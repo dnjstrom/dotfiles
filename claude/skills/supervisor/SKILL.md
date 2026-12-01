@@ -48,7 +48,7 @@ event needed nothing.
 - `pr {url, title, changes}`: one of Daniel's PRs changed. Handle it as
   in step 3.
 - `rereview {url, title, author, head, requestedAt}`: Daniel reviewed
-  this PR, and its author has since re-requested his review on GitHub.
+  this PR, and its author has since re-requested Daniel's review on GitHub.
   Run `review-window.sh --rereview <url>`. The unattended review covers
   the new commits and replies, resolves the threads that were
   addressed, and approves when nothing major is left. Answered or
@@ -146,7 +146,7 @@ there are none, so queued reviews still start. It skips PRs that don't
 need a review and prints `launched`, `queued` or `skip` per PR.
 
 When Daniel asks to hold off on a PR, add a line to `$STATE/holds`:
-its URL, a space, then the condition for lifting the hold, in his
+its URL, a space, then the condition for lifting the hold, in Daniel's
 words. `review-window.sh` skips held PRs. Remove the line once the
 condition is met (e.g. the author asks for a review in Slack), before
 running `review-window.sh` for that request.
