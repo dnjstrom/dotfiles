@@ -2,8 +2,8 @@
 # Starts an unattended `/review-pr` in a detached tmux window ("rv <repo>#<n>")
 # for each PR URL given, unless the PR doesn't need one. With --drain, first
 # retries PRs queued by earlier runs. With --rereview, the URLs are PRs whose
-# authors answered Daniel's review: they're re-reviewed even at a head he
-# already reviewed. Prints one line per PR:
+# authors asked Daniel to review them again: they're re-reviewed even at a
+# head he already reviewed. Prints one line per PR:
 #   launched <url>   started a review window
 #   queued <url>     SUPERVISOR_MAX_REVIEWS review windows already open; retried
 #                    on the next --drain

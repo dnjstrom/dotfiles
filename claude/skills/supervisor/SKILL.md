@@ -1,6 +1,6 @@
 ---
 name: supervisor
-description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience, and re-review PRs Daniel reviewed once their authors answer his comments. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
+description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience, and re-review PRs Daniel reviewed when their authors ask for it again. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
 argument-hint: [tick]
 disable-model-invocation: true
 ---
@@ -47,16 +47,24 @@ event needed nothing.
   (step 2's last paragraph).
 - `pr {url, title, changes}`: one of Daniel's PRs changed. Handle it as
   in step 3.
-- `rereview {url, title, author, head}`: Daniel reviewed this PR
-  without approving, and its author has since resolved or replied to
-  every thread he started. Re-review it so the author isn't left
-  waiting on Daniel: run `review-window.sh --rereview <url>`. The
-  unattended review covers the new commits and replies, resolves the
-  threads that were addressed, and approves when nothing major is left.
+- `rereview {url, title, author, head, requestedAt}`: Daniel reviewed
+  this PR, and its author has since re-requested his review on GitHub.
+  Run `review-window.sh --rereview <url>`. The unattended review covers
+  the new commits and replies, resolves the threads that were
+  addressed, and approves when nothing major is left. Answered or
+  resolved threads alone never call for a re-review: authors often
+  reply while still working on the PR. Only an explicit ask does: a
+  GitHub re-request (this event) or a Slack ask (`slack` below).
 - `slack {channel, ts, from, urls, text}`: a message in a review channel
   with PR links not seen before (`text` is its first 600 characters).
   Apply step 2's rules to decide whether it's a review request, and if
   it is, run `review-window.sh <urls…>` with its URLs (no `--drain`).
+  A request for a PR Daniel already reviewed at its head (`skip <url>:
+  already reviewed at head`) asks for a re-review when the message's
+  `ts` is later than Daniel's latest review of it (`gh pr view <url>
+  --json reviews`): run `review-window.sh --rereview <url>` for it.
+  Only here, not in the tick's Slack read: that re-reads old messages,
+  and `--rereview` skips the checks that keep repeats from launching.
 - `slack-error {error}`: Slack polling failed, e.g. the connector needs
   re-authenticating. Report it under "Needs you"; the tick's own Slack
   read still runs.
