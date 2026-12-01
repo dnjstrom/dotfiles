@@ -1,7 +1,7 @@
 """Tests for tmux_claude_usage.py, run by `nix flake check` (see flake.nix)
 or directly: `python3 -m unittest tmux/tmux_claude_usage_test.py`.
 
-Time, timezone and sleep hours are pinned, so results don't depend on when
+Time, timezone and active hours are pinned, so results don't depend on when
 or where this runs.
 """
 
@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tmux_claude_usage import asleep, segment, windows  # noqa: E402
+from tmux_claude_usage import idle, segment, windows  # noqa: E402
 
 UTC = timezone.utc
 UTC1 = timezone(timedelta(hours=1))
@@ -33,12 +33,10 @@ def window(used, resets_at):
     return {"used_percentage": used, "resets_at": resets_at}
 
 
-def one_day(now, used, resets_at, tz=UTC, sleep_from=0, sleep_to=7):
+def one_day(now, used, resets_at, tz=UTC, active=(8, 17)):
     """The 24h window's (label, percent, left, color) for this reading."""
     usage = {"one_day": window(used, resets_at)}
-    return windows(
-        usage, now, tz=tz, sleep_from=sleep_from, sleep_to=sleep_to
-    )[0]
+    return windows(usage, now, tz=tz, active={"one_day": active})[0]
 
 
 class Display(unittest.TestCase):
@@ -102,10 +100,10 @@ class Display(unittest.TestCase):
 
 
 class Pace(unittest.TestCase):
-    # The 24h window from Monday 07:00 has 17 awake hours, and is halfway
-    # through them at 15:30: projected = 2 × used.
-    DAY_END = NOON + 19 * HOUR
-    HALF = NOON + 3 * HOUR + 1800
+    # The 24h window from Monday 00:00 has 9 work hours, 08:00-17:00, and is
+    # halfway through them at 12:30: projected = 2 × used.
+    DAY_END = NOON + 12 * HOUR
+    HALF = NOON + 1800
 
     def test_below_70_percent_projected_is_uncolored(self):
         self.assertEqual(one_day(self.HALF, 34.9, self.DAY_END)[3], "default")
@@ -117,91 +115,91 @@ class Pace(unittest.TestCase):
         self.assertEqual(one_day(self.HALF, 45, self.DAY_END)[3], "red")
 
     # 10 minutes in counts as a quarter elapsed: projected = 4 × used.
-    EARLY = NOON - 5 * HOUR + 600
+    EARLY = NOON - 4 * HOUR + 600
 
     def test_early_burst_counts_as_a_quarter_elapsed(self):
         self.assertEqual(one_day(self.EARLY, 20, self.DAY_END)[3], "yellow")
         self.assertEqual(one_day(self.EARLY, 23, self.DAY_END)[3], "red")
 
+    def test_after_work_pace_is_the_usage(self):
+        # Monday 18:00: by clock time, 18h of 24h elapsed would make it 80%
+        # projected.
+        now = NOON + 6 * HOUR
+        self.assertEqual(one_day(now, 60, self.DAY_END)[3], "default")
+        self.assertEqual(one_day(now, 70, self.DAY_END)[3], "yellow")
 
-class Sleep(unittest.TestCase):
-    MIDNIGHT = datetime(2026, 11, 2, tzinfo=UTC).timestamp()
+    def test_24h_paces_over_work_hours_by_default(self):
+        # 4 of 9 work hours have passed by noon: projected = 2.25 × used. By
+        # awake hours (5 of 17) 31% would be red.
+        for used, expected in [(31, "default"), (32, "yellow")]:
+            usage = {"one_day": window(used, self.DAY_END)}
+            self.assertEqual(windows(usage, NOON, tz=UTC)[0][3], expected)
 
-    def test_counts_sleep_hours(self):
-        self.assertEqual(
-            asleep(self.MIDNIGHT, self.MIDNIGHT + 2 * DAY, UTC, 0, 7),
-            14 * HOUR,
-        )
-
-    def test_counts_sleep_hours_wrapping_past_midnight(self):
-        # 00:00-06:00, 22:00-06:00 and 22:00-24:00.
-        self.assertEqual(
-            asleep(self.MIDNIGHT, self.MIDNIGHT + 2 * DAY, UTC, 22, 6),
-            16 * HOUR,
-        )
-
-    def test_counts_partial_nights(self):
-        self.assertEqual(
-            asleep(self.MIDNIGHT + 5 * HOUR, self.MIDNIGHT + 23 * HOUR, UTC,
-                   22, 6),
-            2 * HOUR,
-        )
-
-    def test_sleep_hours_dont_count_as_elapsed(self):
-        # Monday 01:00, in a 24h window from Sunday 07:00 to Monday 07:00.
-        # Its only awake hours, 07:00-24:00, are behind us, so the pace is
-        # the final usage (by clock time, 18h of 24h elapsed would make it
-        # 80% projected).
-        self.assertEqual(
-            one_day(NOON - 11 * HOUR, 60, NOON - 5 * HOUR)[3], "default"
-        )
-
-    def test_sleep_hours_may_wrap_past_midnight(self):
-        # Monday 05:00 in the same window. Sleeping 00:00-07:00, all 17 awake
-        # hours have passed (66% projected); sleeping 22:00-06:00, 15 of 16
-        # have (70.4%).
-        now, resets_at = NOON - 7 * HOUR, NOON - 5 * HOUR
-        self.assertEqual(one_day(now, 66, resets_at)[3], "default")
-        self.assertEqual(
-            one_day(now, 66, resets_at, sleep_from=22, sleep_to=6)[3],
-            "yellow",
-        )
-
-    def test_all_asleep_window_falls_back_to_clock_time(self):
-        # Sleeping round the clock, 6h of 24h elapsed: 4 × used.
-        self.assertEqual(
-            one_day(NOON, 20, NOON + 18 * HOUR, sleep_from=0, sleep_to=0)[3],
-            "yellow",
-        )
-
-    def test_7d_pace_counts_only_awake_hours(self):
+    def test_7d_paces_over_awake_hours_by_default(self):
         # Started Thursday 17:00 UTC: 63 of its 7 × 17 = 119 awake hours
-        # have passed by Monday noon.
+        # (07:00-24:00) have passed by Monday noon.
         resets_at = NOON + 3 * DAY + 5 * HOUR
         for used, expected in [(37, "default"), (38, "yellow")]:
             usage = {"seven_day": window(used, resets_at)}
-            self.assertEqual(
-                windows(usage, NOON, tz=UTC, sleep_from=0, sleep_to=7)[1][3],
-                expected,
-            )
+            self.assertEqual(windows(usage, NOON, tz=UTC)[1][3], expected)
 
-    def test_sleep_hours_follow_the_timezone(self):
-        # Monday 23:30 UTC, in a 24h window from Monday 07:00 UTC: 16.5 of
-        # its 17 awake hours have passed in UTC (68% projected), but sleep
-        # starts at 23:00 UTC in UTC+1, leaving 16 of 17 (70.1%).
-        now, resets_at = NOON + 11 * HOUR + 1800, NOON + 19 * HOUR
-        self.assertEqual(one_day(now, 66, resets_at)[3], "default")
-        self.assertEqual(one_day(now, 66, resets_at, tz=UTC1)[3], "yellow")
 
-    def test_nights_follow_dst_changes(self):
+class ActiveHours(unittest.TestCase):
+    MIDNIGHT = datetime(2026, 11, 2, tzinfo=UTC).timestamp()
+
+    def test_counts_idle_hours(self):
+        self.assertEqual(
+            idle(self.MIDNIGHT, self.MIDNIGHT + 2 * DAY, UTC, (7, 0)),
+            14 * HOUR,
+        )
+
+    def test_counts_idle_hours_wrapping_past_midnight(self):
+        # 00:00-06:00, 22:00-06:00 and 22:00-24:00.
+        self.assertEqual(
+            idle(self.MIDNIGHT, self.MIDNIGHT + 2 * DAY, UTC, (6, 22)),
+            16 * HOUR,
+        )
+
+    def test_counts_partial_idle_hours(self):
+        self.assertEqual(
+            idle(self.MIDNIGHT + 5 * HOUR, self.MIDNIGHT + 23 * HOUR, UTC,
+                 (6, 22)),
+            2 * HOUR,
+        )
+
+    def test_idle_hours_may_wrap_past_midnight(self):
+        # Monday 05:00, in a 24h window from Sunday 07:00 to Monday 07:00.
+        # Active 07:00-24:00, all 17 active hours have passed (66%
+        # projected); active 06:00-22:00, 15 of 16 have (70.4%).
+        now, resets_at = NOON - 7 * HOUR, NOON - 5 * HOUR
+        self.assertEqual(
+            one_day(now, 66, resets_at, active=(7, 0))[3], "default"
+        )
+        self.assertEqual(
+            one_day(now, 66, resets_at, active=(6, 22))[3], "yellow"
+        )
+
+    def test_all_idle_window_falls_back_to_clock_time(self):
+        # Idle round the clock, 6h of 24h elapsed: 4 × used.
+        self.assertEqual(
+            one_day(NOON, 20, NOON + 18 * HOUR, active=(0, 0))[3], "yellow"
+        )
+
+    def test_active_hours_follow_the_timezone(self):
+        # Monday 16:30 UTC, in a 24h window from Monday 00:00 UTC: 8.5 of its
+        # 9 work hours have passed in UTC (73.1% projected), but work ends
+        # at 16:00 UTC in UTC+1, so all 9 have (69%).
+        now, resets_at = NOON + 4 * HOUR + 1800, NOON + 12 * HOUR
+        self.assertEqual(one_day(now, 69, resets_at)[3], "yellow")
+        self.assertEqual(one_day(now, 69, resets_at, tz=UTC1)[3], "default")
+
+    def test_idle_hours_follow_dst_changes(self):
         # Sweden leaves DST on 2026-10-25 at 03:00, so 00:00-07:00 that night
         # lasts 8 hours.
         stockholm = ZoneInfo("Europe/Stockholm")
         start = datetime(2026, 10, 24, 12, tzinfo=stockholm).timestamp()
         end = datetime(2026, 10, 25, 12, tzinfo=stockholm).timestamp()
-        self.assertEqual(
-            asleep(start, end, stockholm, sleep_from=0, sleep_to=7), 8 * HOUR
-        )
+        self.assertEqual(idle(start, end, stockholm, (7, 0)), 8 * HOUR)
 
 
 class Main(unittest.TestCase):
