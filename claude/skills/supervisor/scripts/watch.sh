@@ -4,8 +4,9 @@
 #       a session ended its turn ("done") or shows a permission dialog
 #       ("needs-input"), as logged by claude/agent-state-hook.sh
 #   pr {...}           a PR of Daniel's changed (prs.sh, every 90 s)
+#   review {...}       someone requested Daniel's review on GitHub
 #   rereview {...}     the author of a PR Daniel reviewed re-requested his
-#                      review on GitHub (reviewed.sh, every 90 s)
+#                      review on GitHub (requests.sh, every 90 s)
 #   slack {...}        a new message with PR links in the review channels
 #   slack-error {...}  (slack-poll.sh, every 3 minutes)
 #
@@ -45,7 +46,7 @@ poll() {
   local next_slack=0 now
   while kill -0 $$ 2>/dev/null; do
     bash "$dir/prs.sh" | sed 's/^/pr /' || true
-    bash "$dir/reviewed.sh" | sed 's/^/rereview /' || true
+    bash "$dir/requests.sh" || true
     now=$(date +%s)
     if [ "$now" -ge "$next_slack" ]; then
       bash "$dir/slack-poll.sh" || true

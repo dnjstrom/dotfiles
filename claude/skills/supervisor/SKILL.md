@@ -1,6 +1,6 @@
 ---
 name: supervisor
-description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them and react `approved` on their Slack review requests once approved, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience, and re-review PRs Daniel reviewed when their authors ask for it again. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
+description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them and react `approved` on their Slack review requests once approved, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience or to Daniel on GitHub, and re-review PRs Daniel reviewed when their authors ask for it again. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
 argument-hint: [tick]
 disable-model-invocation: true
 ---
@@ -47,6 +47,12 @@ event needed nothing.
   (step 2's last paragraph).
 - `pr {url, title, changes}`: one of Daniel's PRs changed. Handle it as
   in step 3.
+- `review {url, title, author, head, requestedAt}`: someone requested
+  Daniel's review on GitHub, by name (requests to his teams don't
+  count), and he hasn't reviewed the PR yet. Run
+  `review-window.sh <url>`, as for a Slack request: it skips PRs
+  already reviewed or launched at their head, or with a review window
+  open, so a request also asked for in Slack starts one review.
 - `rereview {url, title, author, head, requestedAt}`: Daniel reviewed
   this PR, and its author has since re-requested Daniel's review on GitHub.
   Run `review-window.sh --rereview <url>`. The unattended review covers

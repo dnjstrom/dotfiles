@@ -1,29 +1,34 @@
 #!/usr/bin/env bash
-# Prints one JSON line per open PR (in the demaai org, not Daniel's own) whose
-# author re-requested Daniel's review: Daniel reviewed it before, and a review
-# request to him, made after his latest review, is still pending.
-#   {"url", "title", "author", "head", "requestedAt"}
-# Each request is printed once. Answered threads alone don't count: authors
-# may reply while still working on the PR. Run by watch.sh; the supervisor
-# starts a re-review for each line.
+# Prints one line per pending GitHub review request to Daniel himself on an
+# open PR in the demaai org (not Daniel's own, a draft or a bot's):
+#   review {"url", "title", "author", "head", "requestedAt"}
+#       Daniel hasn't reviewed the PR yet
+#   rereview {...}
+#       Daniel reviewed it before, and the author re-requested his review
+#       after his latest review
+# Each request is printed once. Requests to Daniel's teams (e.g.
+# demaai/fullstack) don't count: they cover most org PRs, and Slack asks carry
+# those. Answered threads alone don't count either: authors may reply while
+# still working on the PR. Run by watch.sh; the supervisor starts a review for
+# each line.
 set -euo pipefail
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-supervisor"
-state="$state_dir/rereview.json"
+state="$state_dir/requests.json"
 mkdir -p "$state_dir"
 
 me=$(gh api user --jq .login)
 
 # user-review-requested: matches only requests to Daniel himself, not to his
-# teams, which is what GitHub's "Re-request review" creates.
+# teams.
 current=$(gh api graphql \
-  -f q="is:pr is:open org:demaai user-review-requested:$me reviewed-by:$me -author:$me draft:false" \
+  -f q="is:pr is:open org:demaai user-review-requested:$me -author:$me draft:false" \
   -f query='
   query($q: String!) {
     search(query: $q, type: ISSUE, first: 100) {
       nodes {
         ... on PullRequest {
-          url title author { login } headRefOid
+          url title author { __typename login } headRefOid
           timelineItems(itemTypes: [REVIEW_REQUESTED_EVENT, PULL_REQUEST_REVIEW], last: 100) {
             nodes {
               ... on ReviewRequestedEvent { createdAt requestedReviewer { ... on User { login } } }
@@ -34,12 +39,13 @@ current=$(gh api graphql \
       }
     }
   }' | jq -c --arg me "$me" '
-    [.data.search.nodes[] | select(.url)
+    [.data.search.nodes[] | select(.url and .author.__typename != "Bot")
       | .timelineItems.nodes as $items
       | ([$items[] | select(.requestedReviewer.login == $me) | .createdAt] | max) as $requested
       | ([$items[] | select(.author.login == $me and .state != "PENDING") | .submittedAt] | max) as $reviewed
       | select($requested != null and $requested > $reviewed)
-      | {key: .url, value: {title, author: .author.login, head: .headRefOid, requestedAt: $requested}}]
+      | {key: .url, value: {kind: (if $reviewed then "rereview" else "review" end),
+          title, author: .author.login, head: .headRefOid, requestedAt: $requested}}]
     | from_entries')
 
 previous=$(cat "$state" 2>/dev/null || echo '{}')
@@ -50,9 +56,9 @@ next=$(jq -c -n --argjson cur "$current" --argjson prev "$previous" '
     .value.printed = ($prev[.key].printed // null)
     | .value.due = (.value.printed != .value.requestedAt))')
 
-jq -c 'to_entries[] | select(.value.due)
-  | {url: .key, title: .value.title, author: .value.author, head: .value.head,
-     requestedAt: .value.requestedAt}' <<<"$next"
+jq -r 'to_entries[] | select(.value.due)
+  | "\(.value.kind) \({url: .key, title: .value.title, author: .value.author,
+      head: .value.head, requestedAt: .value.requestedAt} | tojson)"' <<<"$next"
 
 jq -c 'map_values({printed: .requestedAt})' <<<"$next" \
   >"$state.tmp" && mv "$state.tmp" "$state"
