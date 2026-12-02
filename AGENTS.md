@@ -44,7 +44,8 @@ checks (`nix flake check`).
     `supervisor`, the session started by zshrc's `supervisor` function to
     supervise the others, whose `scripts/` are run in place from
     `~/.claude/skills/supervisor/`; `review-pr` and `retro`, whose
-    parallel steps run as Workflow scripts, `workflow.js`),
+    parallel steps run as Workflow scripts, `workflow.js`, deployed to
+    `~/.claude/workflows/` via `home.file` and run by name),
     wired via `programs.claude-code.agents`/`.skills`, plus
     `agent-state-hook.sh` (pane state, bell, and supervisor event log),
     built into the script behind

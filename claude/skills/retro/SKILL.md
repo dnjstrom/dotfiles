@@ -34,9 +34,9 @@ State lives in `~/.local/state/claude-retro/` (`$STATE` below).
 
 ## 2. Mine and route
 
-Read the [workflow](workflow.js) (the Workflow tool only loads a
-`scriptPath` this session has read), then run it with the Workflow tool,
-`scriptPath` `<this skill's base directory>/workflow.js`, and `args`:
+Run the [workflow](workflow.js) with the Workflow tool, `name` `retro`
+(it's installed as a saved workflow; a `scriptPath` into this skill is
+refused), and `args`:
 
 ```json
 {"dir": "<$OUT>", "batches": <batch count>, "kbNotes": ["<absolute path of each ~/notes/kb/*.md>"]}

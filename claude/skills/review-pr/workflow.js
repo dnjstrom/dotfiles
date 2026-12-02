@@ -14,7 +14,7 @@ export const meta = {
 //   intent: string,     // the PR intent, for refuters
 //   codeAt: string,     // where to read the code at the head SHA, for refuters
 //   reviewers: [{ key, section, agentType, extra? }],
-//   ciBot: { repo, base, intent? } | null,
+//   ciBot: [{ repo, base, intent? }],  // one per reviewed repo; [] for none
 // }
 
 const FINDING = {
@@ -74,7 +74,9 @@ Claim, at ${f.file}:${f.line}${f.end_line ? `-${f.end_line}` : ''}${f.side === '
 - Consequence: ${f.consequence}`
 
 const jobs = args.reviewers.map(r => ({ ...r, prompt: reviewerPrompt(r) }))
-if (args.ciBot) jobs.push({ key: 'ci-bot', agentType: 'general-purpose', prompt: ciBotPrompt(args.ciBot) })
+for (const c of args.ciBot || []) {
+  jobs.push({ key: `ci-bot:${c.repo.replace(/\/+$/, '').split('/').pop()}`, agentType: 'general-purpose', prompt: ciBotPrompt(c) })
+}
 
 const needsRefuter = f => (f.severity === 'blocker' || f.severity === 'major') && f.evidence !== 'reproduced'
 

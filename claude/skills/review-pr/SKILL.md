@@ -109,8 +109,9 @@ Scale to the PR. For someone else's small, low-risk change (roughly <50
 changed lines, no shared code, no specialist triggers), review it
 yourself, without agents, against the core checklists in reviewers.md.
 Otherwise, and always for a self-review, run the reviewers with the
-[workflow](workflow.js): the Workflow tool, `scriptPath`
-`<this skill's base directory>/workflow.js`, and `args`:
+[workflow](workflow.js): the Workflow tool with `name` `review-pr` (it's
+installed as a saved workflow; a `scriptPath` into this skill is
+refused) and `args`:
 
 - `skillDir`: this skill's base directory.
 - `brief`: the shared brief's facts (reviewers.md, *Shared brief*), and
@@ -126,7 +127,7 @@ Otherwise, and always for a self-review, run the reviewers with the
   in a paragraph. Give the architecture reviewer, in `extra`, what its
   section says to tell it for this kind of review, and the design
   reviewer the app URL, sign-in and screenshots.
-- `ciBot`: see *CI bot* below; otherwise `null`.
+- `ciBot`: see *CI bot* below; otherwise `[]`.
 
 The workflow runs the reviewers in parallel and gives each `blocker` or
 `major` finding that isn't `reproduced` its own refuter as soon as its
@@ -168,12 +169,13 @@ Dema repos run a Claude review bot on every PR once it's out of draft
 (the shared `claude-code-review.yml` in `demaai/github-workflows`). In
 a self-review, run that bot's own prompt, model and effort on the
 changes too, so what it would flag gets fixed before Daniel marks the
-PR ready. Pass the workflow `ciBot`: `{repo, base, intent}`, with `repo`
-the review checkout's path, `base` the merge-base SHA (in PR mode, of
-the head SHA and `origin/<baseRefName>`, run in the review checkout),
-and `intent` the plan file a caller gave, if any. The workflow runs
-`scripts/ci_bot_review.py` and treats its findings as one more
-reviewer's (`ci-bot`); a repo without a bot returns none.
+PR ready. Pass the workflow `ciBot`: one `{repo, base, intent}` per
+reviewed repo, with `repo` the review checkout's path, `base` its
+merge-base SHA (in PR mode, of the head SHA and `origin/<baseRefName>`,
+run in the review checkout), and `intent` the plan file a caller gave,
+if any. The workflow runs `scripts/ci_bot_review.py` on each and treats
+its findings as one more reviewer's (`ci-bot:<repo folder name>`); a
+repo without a bot returns none.
 
 While they run, tell the user what each reviewer covers. Don't predict
 results. Then invoke the `explain` skill with the Skill tool on the PR

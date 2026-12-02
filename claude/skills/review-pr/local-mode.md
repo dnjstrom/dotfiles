@@ -44,6 +44,9 @@ Local mode is always a self-review: nothing goes to GitHub or Linear.
   relevant tests, type check and linters in place. Note any failures.
 - Give reviewers the repo path, the merge-base SHA, and whether
   uncommitted and untracked files are in scope, instead of a head SHA.
+  When a ticket's branch spans several repos (a stack's worktrees),
+  review them together: give each repo's path and merge base, and one
+  `ciBot` entry per repo.
 
 ## Called from a review loop
 

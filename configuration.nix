@@ -332,6 +332,11 @@ in
     programs.fd.enable = true;
     programs.htop.enable = true;
     programs.jq.enable = true;
+    # review-pr's and retro's Workflow scripts, run by name. Workflow refuses
+    # a scriptPath whose real path (here in /nix/store) is outside the
+    # session's working and added directories; a saved workflow isn't checked.
+    home.file.".claude/workflows/review-pr.js".source = ./claude/skills/review-pr/workflow.js;
+    home.file.".claude/workflows/retro.js".source = ./claude/skills/retro/workflow.js;
     programs.claude-code = {
       enable = true;
       package = unstable.claude-code;
