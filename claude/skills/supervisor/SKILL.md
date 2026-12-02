@@ -1,6 +1,6 @@
 ---
 name: supervisor
-description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience, and re-review PRs Daniel reviewed when their authors ask for it again. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
+description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them and react `approved` on their Slack review requests once approved, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience, and re-review PRs Daniel reviewed when their authors ask for it again. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
 argument-hint: [tick]
 disable-model-invocation: true
 ---
@@ -172,6 +172,11 @@ watch, with `Monitor`, for the production deploy that includes the
 merge commit, then tell Daniel in its pane when it's live. With no
 owning session, report under "Needs you" that nobody watches the
 deploy. Report all of these in the digest as well.
+
+When a change approves the PR or merges it (`review: APPROVED by …`,
+`decision approved`, `now merged`), mark its Slack review request
+yourself as `~/.claude/skills/review-pr/slack-approved.md` describes,
+in case the reviewer didn't, and list it under "Done for you".
 
 For a `conflicting with base` or `behind base` change, unless the PR is approved
 (updating it can dismiss the approval; report it instead), ask the idle

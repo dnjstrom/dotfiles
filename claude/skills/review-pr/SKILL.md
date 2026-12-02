@@ -417,26 +417,9 @@ Post with `post_review.py` as described in [posting.md](posting.md):
 - **No comments:** post `APPROVE` only after Daniel says yes to
   "Approve the PR?", or unattended when step 4's rule says to approve.
 
-After an approval, mark the PR's review request in Slack resolved with
-the `approved` reaction, as the team does, so nobody else picks it up.
-The approval covers this; don't ask again.
-
-1. Read #mission-experience-internal (`C0BSM9QAUUF`) and
-   #mission-experience (`C0BSTDWDGUS`) with `slack_read_channel`,
-   `oldest` set a day before the PR's `createdAt`.
-2. The request messages are those linking the PR
-   (`github.com/<owner>/<repo>/pull/<n>`, not followed by another
-   digit). Skip bot posts and digests, such as Linear's "PR
-   follow-ups".
-3. React with `slack_add_reaction`, emoji `approved`, on each request
-   message whose linked PRs are all approved or merged:
-   `gh pr view <url> --json state,latestReviews --jq '.state == "MERGED"
-   or any(.latestReviews[]; .state == "APPROVED")'`. A message asking
-   for several PRs waits for the last of them.
-
-No request message is fine: the review was asked for elsewhere. If
-Slack fails, say so in the report (unattended, in the log's `reason`),
-but don't escalate over it.
+After an approval, mark the PR's review request in Slack as described in
+[slack-approved.md](slack-approved.md). Unattended, put any Slack
+failure in the log's `reason`.
 
 ## 6. Unattended wrap-up (only with `--unattended`)
 
