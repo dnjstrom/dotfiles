@@ -475,6 +475,8 @@ in
         Open every PR as a draft (`gh pr create --draft`). Mark one ready
         for review (`gh pr ready`) only when Daniel says to, or through
         the `request-review` skill: Daniel reviews the draft first.
+        When a push dismisses an approval, re-request review on GitHub
+        (`gh pr edit --add-reviewer <login>`); don't post in Slack.
 
         # Machine and Claude setup
 
