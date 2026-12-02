@@ -152,7 +152,8 @@ condition is met (e.g. the author asks for a review in Slack), before
 running `review-window.sh` for that request.
 
 Each launched window runs `/review-pr <url> --unattended`: it posts
-its comments or approves and closes itself, or escalates and stays
+its comments or approves (reacting `approved` on the Slack request)
+and closes itself, or escalates and stays
 open as `⚑ rv <repo>#<n>`. Read the outcomes from
 `$STATE/reviews.log` lines newer than the last tick (track the line
 count in `$STATE/reviews-seen`).
