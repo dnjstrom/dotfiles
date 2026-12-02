@@ -41,7 +41,7 @@ checks (`nix flake check`).
   - `alacritty/` — `alacritty.toml`, deployed as
     `~/.config/alacritty/alacritty.toml`.
   - `claude/` — `agents/*.md` and `skills/<name>/` (including `ship`, `ff`
-    (opens a session's PRs in Firefox), and
+    (opens the PRs a session created in Firefox), and
     `supervisor`, the session started by zshrc's `supervisor` function to
     supervise the others, whose `scripts/` are run in place from
     `~/.claude/skills/supervisor/`; `review-pr` and `retro`, whose

@@ -1,7 +1,7 @@
 ---
 name: ff
-description: Open this session's pull requests in Firefox, Daniel's review browser. Use when asked to open, show or pull up PRs (or other URLs) in Firefox or "in the browser" for review.
-argument-hint: [PR URLs, numbers or other URLs…] (default: this session's PRs)
+description: Open the pull requests this session created in Firefox, Daniel's review browser. Use when asked to open, show or pull up PRs (or other URLs) in Firefox or "in the browser" for review.
+argument-hint: [PR URLs, numbers or other URLs…] (default: PRs this session created)
 ---
 
 Open in Firefox: $ARGUMENTS
@@ -10,11 +10,10 @@ Open in Firefox: $ARGUMENTS
 
 - With arguments, use them: a full URL as is, a bare PR number as a PR
   of the current repo (`gh pr view <n> --json url -q .url`).
-- Without, take every PR this session created, pushed to, reviewed or
-  discussed, from the conversation, as full GitHub URLs. If the
-  conversation names none, fall back to the open PR of the current
-  branch (`gh pr view --json url -q .url`) in the cwd's repo and in any
-  worktree this session worked in.
+- Without, take only the PRs this session created (`gh pr create`),
+  as full GitHub URLs. Leave out PRs it only pushed to, reviewed or
+  mentioned. If it created none, fall back to the open PR of the cwd's
+  current branch (`gh pr view --json url -q .url`).
 - No PR found: say so in one line and stop; don't guess.
 
 ## 2. Open them
