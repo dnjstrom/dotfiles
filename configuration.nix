@@ -356,6 +356,7 @@ in
         explain = ./claude/skills/explain;
         retro = ./claude/skills/retro;
         supervisor = ./claude/skills/supervisor;
+        ff = ./claude/skills/ff;
       };
       lspServers = {
         # Bare command on purpose: ty is provided per project by .envrc, so
@@ -544,9 +545,11 @@ in
         # /ship's review rounds and the supervisor's unattended reviews.
         # These two scripts come from this repo (home.file above), so only an
         # apply changes what runs; any other workflow still asks.
+        # /ff opens PRs in Firefox for review; opening a tab needs no prompt.
         permissions.allow = [
           "Workflow(review-pr)"
           "Workflow(retro)"
+          "Bash(open -a Firefox:*)"
         ];
         # The notes vault (see context above) is edited from any project.
         permissions.additionalDirectories = [ "/Users/daniel/notes" ];
