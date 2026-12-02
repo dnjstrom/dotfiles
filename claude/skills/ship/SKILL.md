@@ -185,6 +185,12 @@ listed in steps 6 and 8 and in *Review loops*.
      `admin` drafts in step 9. When the PR already exists and the
      screenshots changed since, update its body the same way. Never
      force-push and never mark the PR ready.
+   - For several PRs, open each with `--base` set to the branch below
+     it; once the top one is open, link them all into a GitHub stack,
+     bottom to top, with
+     `gh stack link <PR URL>...` (without `--open`, so they stay
+     drafts). Plain `gh pr create` never creates the stack on GitHub,
+     only PRs that GitHub then offers to stack.
    - Watch CI with `gh pr checks --watch`. If a check fails because of
      the change, fix it, rerun the automated criteria, push again, and,
      if the fix changes what the PR does, update its body with
