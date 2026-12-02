@@ -182,8 +182,9 @@ listed in steps 6 and 8 and in *Review loops*.
      change, attach the current before/after screenshots as the repo's
      visual-evidence workflow, or else `write-pr-description`'s
      *Screenshots* section, describes; leave its Linear update to the
-     `admin` drafts in step 9. Never force-push and never mark the PR
-     ready.
+     `admin` drafts in step 9. When the PR already exists and the
+     screenshots changed since, update its body the same way. Never
+     force-push and never mark the PR ready.
    - Watch CI with `gh pr checks --watch`. If a check fails because of
      the change, fix it, rerun the automated criteria, push again, and,
      if the fix changes what the PR does, update its body with
@@ -202,10 +203,13 @@ listed in steps 6 and 8 and in *Review loops*.
    (or the PR URLs when there's no ticket). Then present, in one message:
    - each PR's URL and CI status
    - for a UI change, the design option picked in step 6 (or why there
-     were none), the before/after screenshots per case (their paths, and
-     that they're in the PR body), and the design review's unapplied
-     suggestions, asking Daniel to sign off on the visuals with
-     `AskUserQuestion`
+     were none), the cases screenshotted, and the design review's
+     unapplied suggestions, asking Daniel to sign off on the visuals in
+     the draft PR's screenshots section (its URL), not in local files,
+     with `AskUserQuestion`. First read the published body back and
+     check it shows exactly the current pair per case, each a
+     `github.com/user-attachments` image; fix it with step 8's upload
+     if not
    - what wasn't verified (manual criteria that couldn't be run,
      unrelated CI failures)
    - the deviations and Decisions taken from the State section, asking
