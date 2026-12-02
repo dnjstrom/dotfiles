@@ -456,6 +456,9 @@ in
           holds a command back (a commit, `gh pr ready`, a production
           deploy, a delete), don't give Daniel a `!` command to paste:
           ask whether to run it, and run it once Daniel says yes.
+          If it then needs Daniel at a terminal (a sudo password),
+          run it in a tmux split pane of this session's window
+          (`tmux split-window -t "$TMUX_PANE"`), not a new window.
         - End with a short summary: what changed, the assumptions
           made, and anything Daniel needs to decide or do.
         - In replies, give every PR, ticket, CI run, deploy or preview
