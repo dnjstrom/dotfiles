@@ -41,10 +41,11 @@ checks (`nix flake check`).
   - `alacritty/` — `alacritty.toml`, deployed as
     `~/.config/alacritty/alacritty.toml`.
   - `claude/` — `agents/*.md` and `skills/<name>/` (including `ship`, `ff`
-    (opens the PRs a session created in Firefox), and
+    (opens the PRs a session created in Firefox), `overnight` (starts
+    unattended `/ship` runs, one tmux window per ticket), and
     `supervisor`, the session started by zshrc's `supervisor` function to
-    supervise the others, whose `scripts/` are run in place from
-    `~/.claude/skills/supervisor/`; `review-pr` and `retro`, whose
+    supervise the others; both run their `scripts/` in place from
+    `~/.claude/skills/<name>/`; `review-pr` and `retro`, whose
     parallel steps run as Workflow scripts, `workflow.js`, deployed to
     `~/.claude/workflows/` via `home.file` and run by name),
     wired via `programs.claude-code.agents`/`.skills`, plus

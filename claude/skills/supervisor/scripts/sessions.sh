@@ -54,6 +54,7 @@ claude agents --json | jq -c '.[]' | while read -r session; do
       waitingFor: $s.waitingFor, cwd: $s.cwd,
       pane: ($pane | select(. != "")), window: ($window | select(. != "")),
       unattendedReview: ($s.name // "" | startswith("rv-")),
+      unattendedShip: ($s.name // "" | startswith("ship-")),
       idleMinutes: $idle, prs: $prs,
       lastText: ($text | if length > 800 then "…" + .[-800:] else . end)
     }'

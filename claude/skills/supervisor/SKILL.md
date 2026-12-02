@@ -87,7 +87,11 @@ Run `sessions.sh`. It lists every other session with its `status`
 (since its transcript last changed), `lastText` (its last message,
 trimmed) and the `prs` it opened. Sessions whose `unattendedReview` is
 true are review windows from step 2: only flag those (rules 2 and 3),
-never message them.
+never message them. Sessions whose `unattendedShip` is true are
+overnight `/ship --unattended` runs: their final message is a report
+for Daniel to review, so never answer it (skip rule 1). Report a
+finished one under "Needs you" when its window name starts with `⚑`,
+otherwise under FYI (rule 4). Step 3's PR news still goes to them.
 
 1. **Idle and its last message asks something.** Decide whether the
    question is routine: the answer follows from the session's own

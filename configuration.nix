@@ -357,6 +357,7 @@ in
         retro = ./claude/skills/retro;
         supervisor = ./claude/skills/supervisor;
         ff = ./claude/skills/ff;
+        overnight = ./claude/skills/overnight;
       };
       lspServers = {
         # Bare command on purpose: ty is provided per project by .envrc, so

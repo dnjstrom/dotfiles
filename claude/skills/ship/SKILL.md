@@ -1,11 +1,16 @@
 ---
 name: ship
-description: Run the full research → plan → validate → implement → review pipeline for a piece of work, keeping the PR description and Linear current.
-argument-hint: <topic, ticket ID, or feature to work on>
+description: Run the full research → plan → validate → implement → review pipeline for a piece of work, keeping the PR description and Linear current. With `--unattended` (started by `overnight`) it runs to a draft PR without stopping for Daniel.
+argument-hint: <topic, ticket ID, or feature to work on> [--unattended [--brief <path>]]
 disable-model-invocation: true
 ---
 
 Work through the following pipeline for: $ARGUMENTS
+
+**Unattended:** `--unattended` among the arguments means the `overnight`
+skill started this run in its own tmux window and nobody watches it
+until morning. Follow [unattended.md](unattended.md) throughout: it
+overrides every step below that asks, waits or stops for Daniel.
 
 Every PR corresponds to a Linear issue (the ticket, or one sub-issue per
 PR when the work spans several PRs), and its branch is that issue's Linear
