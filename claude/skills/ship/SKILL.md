@@ -133,7 +133,7 @@ listed in steps 6 and 8 and in *Review loops*.
    - For a UI change, capture the **before** screenshots of each case in
      the Design section before editing, following the repo's
      visual-evidence workflow (dema-app: its `frontend-visual-evidence`
-     skill).
+     skill), or else saving them to the scratchpad, never the repo.
    - **Look and fix**, for a UI change, once a phase renders: screenshot
      its cases at a narrow and a wide viewport and judge them as a user
      would, next to the reference screen and the Figma design or chosen
@@ -179,8 +179,9 @@ listed in steps 6 and 8 and in *Review loops*.
      its body written with the `write-pr-description` skill, given the
      review's "CI bot will raise this" explanations so the description
      pre-empts them. For a UI
-     change, add the current before/after screenshots as the repo's
-     visual-evidence workflow describes; leave its Linear update to the
+     change, attach the current before/after screenshots as the repo's
+     visual-evidence workflow, or else `write-pr-description`'s
+     *Screenshots* section, describes; leave its Linear update to the
      `admin` drafts in step 9. Never force-push and never mark the PR
      ready.
    - Watch CI with `gh pr checks --watch`. If a check fails because of

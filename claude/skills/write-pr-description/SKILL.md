@@ -1,6 +1,6 @@
 ---
 name: write-pr-description
-description: Write or rewrite a GitHub pull request description in a short, reviewer-focused structure — the problem, the solution in broad strokes, the details a reviewer needs (risks, decisions, trade-offs), and any steps needed to roll the change out. Use whenever drafting, writing, updating or rewriting a PR description or body, including before `gh pr create` or `gh pr edit --body`.
+description: Write or rewrite a GitHub pull request description in a short, reviewer-focused structure — the problem, the solution in broad strokes, the details a reviewer needs (risks, decisions, trade-offs), any steps needed to roll the change out, and for a UI change before/after screenshots uploaded with `gh --attach`. Use whenever drafting, writing, updating or rewriting a PR description or body, including before `gh pr create` or `gh pr edit --body`.
 ---
 
 Write the PR description for a human reviewer who has not seen the work.
@@ -93,6 +93,32 @@ moving parts, not a file-by-file list. 1–5 sentences or short bullets.>
   backticks for identifiers.
 - Keep any attribution footer that other instructions require, after
   the content.
+
+## Screenshots
+
+A PR that changes a rendered UI carries before/after screenshots of
+each affected case in the description, under the template's screenshots
+section or a `## Screenshots` section after **Solution**. Several cases
+go in a table with a Before and an After column. If the repo has its own
+visual-evidence workflow (dema-app: `frontend-visual-evidence`), follow
+it; otherwise:
+
+- Never commit screenshots. Write the body file into the scratchpad
+  next to the image files, and reference each image by its filename:
+  `![Settings, before](settings-before.png)`.
+- Upload them with the body: `gh pr create --body-file body.md --attach
+  settings-before.png --attach settings-after.png` (or `gh pr edit
+  <number> …`), run from the scratchpad folder. `gh` uploads each
+  attached file to GitHub and rewrites its reference to the hosted URL;
+  an attached file the body doesn't reference is appended to the end.
+- On a later update, pass the same references and `--attach` the
+  current files again, so the body shows only the current pair per case.
+- Read the published body back (`gh pr view <number> --json body`) and
+  check each image is a `github.com/user-attachments` URL.
+
+These URLs load only for people signed in to GitHub with access to the
+repo, so upload the same files separately anywhere else they're shown
+(Linear: `prepare_file_upload`).
 
 ## Title
 

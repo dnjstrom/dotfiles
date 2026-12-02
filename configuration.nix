@@ -435,7 +435,8 @@ in
           things, not only the one reported. Follow the design; each
           deviation needs a stated reason. For a layout rework, have a
           UX-focused subagent review the screenshots before reporting
-          back.
+          back. Its PR carries before/after screenshots, uploaded
+          with `gh --attach` (see `write-pr-description`).
         - Before pushing, review the diff as a reviewer would: unclear
           names, missing tests, unhandled edge cases, unexplained
           decisions. Fix them, or explain the decision in the PR
