@@ -535,6 +535,14 @@ in
           pr = "";
         };
         permissions.defaultMode = "auto";
+        # Workflow asks before every run, even in auto mode, which stalled
+        # /ship's review rounds and the supervisor's unattended reviews.
+        # These two scripts come from this repo (home.file above), so only an
+        # apply changes what runs; any other workflow still asks.
+        permissions.allow = [
+          "Workflow(review-pr)"
+          "Workflow(retro)"
+        ];
         # The notes vault (see context above) is edited from any project.
         permissions.additionalDirectories = [ "/Users/daniel/notes" ];
         # Plain pushes and draft PRs run unattended (/ship pushes once the
