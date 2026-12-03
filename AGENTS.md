@@ -39,7 +39,8 @@ checks (`nix flake check`).
   - `nvim/` — `nvim.lua`, deployed as `~/.config/nvim/init.lua`.
   - `phoenix/` — `phoenix.js`, deployed as `~/.phoenix.js`.
   - `alacritty/` — `alacritty.toml`, deployed as
-    `~/.config/alacritty/alacritty.toml`.
+    `~/.config/alacritty/alacritty.toml`, and `play-alert-sound.c`, its bell
+    command, built as a flake package and deployed next to it.
   - `claude/` — `agents/*.md` and `skills/<name>/` (including `ship`, `ff`
     (opens the PRs a session created in Firefox), `overnight` (starts
     unattended `/ship` runs, one tmux window per ticket), and

@@ -825,6 +825,10 @@ in
 
     # Alacritty config
     xdg.configFile."alacritty/alacritty.toml".source = ./alacritty/alacritty.toml;
+    # Bell command used by alacritty.toml, built by flake.nix
+    xdg.configFile."alacritty/play-alert-sound".source = "${
+      inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.play-alert-sound
+    }/bin/play-alert-sound";
 
     # Helper used by tmux.conf's pane-border-format
     xdg.configFile."tmux/tmux-pane-border.sh" = {

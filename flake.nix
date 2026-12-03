@@ -115,11 +115,24 @@
           ];
         };
 
-      # tmux status-right segment, deployed by configuration.nix. The writer
-      # pins Python and lints the script with flake8 at build time.
-      packages.${system}.tmux-claude-usage =
-        inputs.nixpkgs.legacyPackages.${system}.writers.writePython3 "tmux-claude-usage" { }
-          (builtins.readFile ./tmux/tmux_claude_usage.py);
+      packages.${system} =
+        let
+          pkgs = inputs.nixpkgs.legacyPackages.${system};
+        in
+        {
+          # tmux status-right segment, deployed by configuration.nix. The
+          # writer pins Python and lints the script with flake8 at build time.
+          tmux-claude-usage =
+            pkgs.writers.writePython3 "tmux-claude-usage" { }
+              (builtins.readFile ./tmux/tmux_claude_usage.py);
+
+          # Alacritty's bell command, deployed by configuration.nix.
+          play-alert-sound = pkgs.runCommandCC "play-alert-sound" { } ''
+            mkdir -p $out/bin
+            $CC -Wall -Werror -o $out/bin/play-alert-sound ${./alacritty/play-alert-sound.c} \
+              -framework AudioToolbox -framework CoreFoundation
+          '';
+        };
 
       checks.${system}.tmux-claude-usage =
         let
