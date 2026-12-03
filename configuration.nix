@@ -315,6 +315,12 @@ in
       pkgs.just
       pkgs.fnm
       pkgs.mongosh
+      # Tells Claude whether sudo can use Touch ID (see its instructions).
+      (pkgs.writeShellApplication {
+        name = "touch-id-available";
+        runtimeInputs = [ pkgs.gawk ];
+        text = builtins.readFile ./claude/touch-id-available.sh;
+      })
     ];
 
     # redis-server refuses to start if its data dir doesn't exist;
@@ -459,11 +465,11 @@ in
           holds a command back (a commit, `gh pr ready`, a production
           deploy, a delete), don't give Daniel a `!` command to paste:
           ask whether to run it, and run it once Daniel says yes.
-          For `sudo`, first check whether the laptop lid is open
-          (`ioreg -r -k AppleClamshellState -d 1` prints
-          `"AppleClamshellState" = No`): then sudo asks for Touch ID
-          in a system dialog, so run it directly. With the lid
-          closed, or anything else that needs Daniel at a terminal,
+          For `sudo`, first run `touch-id-available`: when it exits
+          0 (lid open, or a Touch ID keyboard connected), sudo asks
+          for Touch ID in a system dialog, so run it directly.
+          Otherwise, or for anything else that needs Daniel at a
+          terminal,
           run it in a side-by-side tmux split pane of this session's
           window (`tmux split-window -h -t "$TMUX_PANE"`), not a new
           window.

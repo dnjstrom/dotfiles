@@ -53,7 +53,9 @@ checks (`nix flake check`).
     built into the script behind
     `programs.claude-code.settings.hooks`, as is `notes-index.sh` (the
     SessionStart hook indexing `~/notes`), and `statusline.sh`, built into
-    the script behind `programs.claude-code.settings.statusLine`.
+    the script behind `programs.claude-code.settings.statusLine`, and
+    `touch-id-available.sh`, the `touch-id-available` command in
+    `home.packages` that Claude's instructions check before running sudo.
   - `ssh/` — `known_hosts`, referenced via `programs.ssh.settings.*
     .UserKnownHostsFile`.
   - `zsh/` — `zshrc`, inlined via `builtins.readFile` into `programs.zsh`.
