@@ -459,7 +459,11 @@ in
           holds a command back (a commit, `gh pr ready`, a production
           deploy, a delete), don't give Daniel a `!` command to paste:
           ask whether to run it, and run it once Daniel says yes.
-          If it then needs Daniel at a terminal (a sudo password),
+          For `sudo`, first check whether the laptop lid is open
+          (`ioreg -r -k AppleClamshellState -d 1` prints
+          `"AppleClamshellState" = No`): then sudo asks for Touch ID
+          in a system dialog, so run it directly. With the lid
+          closed, or anything else that needs Daniel at a terminal,
           run it in a side-by-side tmux split pane of this session's
           window (`tmux split-window -h -t "$TMUX_PANE"`), not a new
           window.
