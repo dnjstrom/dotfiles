@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context and architecture reviewers plus specialists, verifying every finding before posting inline comments as one GitHub review without waiting for approval; a review with no comments waits for Daniel to approve the PR, or with `--unattended` (started by `supervisor`) approves it when the risk is medium or lower and escalates otherwise. An approval also marks the PR's Slack review request with the `approved` reaction. Daniel's own PRs and local work get a stricter self-review, presented locally, which also runs the repo's CI review bot prompt locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
+description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context and architecture reviewers plus specialists, verifying every finding before posting inline comments as one GitHub review without waiting for approval; a review with no comments waits for Daniel to approve the PR, or with `--unattended` (started by `supervisor`) approves it when the risk is medium or lower and escalates otherwise. The PR's Slack review request gets a `comment` reaction when comments are posted and an `approved` one on approval. Daniel's own PRs and local work get a stricter self-review, presented locally, which also runs the repo's CI review bot prompt locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
 argument-hint: [PR URL | owner/repo#number | local branch | repo path]
 ---
 
@@ -404,8 +404,8 @@ The report, in this order:
 - the comments as a compact table (file:line → point, severity, and how
   it was established: reproduced, confirmed or question)
 - the review URL, once posted
-- after an approval, the Slack request messages marked `approved`, or
-  that none was found
+- the Slack request messages marked `comment` or `approved`, or that
+  none was found
 - the dropped and held-back list from step 3
 - on a re-review, each earlier thread of Daniel's: resolved (and by
   what change), or left open (and why)
@@ -419,9 +419,9 @@ Post with `post_review.py` as described in [posting.md](posting.md):
 - **No comments:** post `APPROVE` only after Daniel says yes to
   "Approve the PR?", or unattended when step 4's rule says to approve.
 
-After an approval, mark the PR's review request in Slack as described in
-[slack-approved.md](slack-approved.md). Unattended, put any Slack
-failure in the log's `reason`.
+After posting comments or approving, mark the PR's review request in
+Slack as described in [slack-reactions.md](slack-reactions.md).
+Unattended, put any Slack failure in the log's `reason`.
 
 ## 6. Unattended wrap-up (only with `--unattended`)
 

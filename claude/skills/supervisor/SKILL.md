@@ -1,6 +1,6 @@
 ---
 name: supervisor
-description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them and react `approved` on their Slack review requests once approved, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience or to Daniel on GitHub, and re-review PRs Daniel reviewed when their authors ask for it again. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
+description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them and react `comment` or `approved` on their Slack review requests as reviews come in, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience or to Daniel on GitHub, and re-review PRs Daniel reviewed when their authors ask for it again. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
 argument-hint: [tick]
 disable-model-invocation: true
 ---
@@ -163,9 +163,9 @@ condition is met (e.g. the author asks for a review in Slack), before
 running `review-window.sh` for that request.
 
 Each launched window runs `/review-pr <url> --unattended`: it posts
-its comments or approves (reacting `approved` on the Slack request)
-and closes itself, or escalates and stays
-open as `rv <repo>#<n>`. Read the outcomes from
+its comments or approves (reacting `comment` or `approved` on the
+Slack request) and closes itself, or escalates and stays open as
+`rv <repo>#<n>`. Read the outcomes from
 `$STATE/reviews.log` lines newer than the last tick (track the line
 count in `$STATE/reviews-seen`).
 
@@ -184,10 +184,12 @@ merge commit, then tell Daniel in its pane when it's live. With no
 owning session, report under "Needs you" that nobody watches the
 deploy. Report all of these in the digest as well.
 
-When a change approves the PR or merges it (`review: APPROVED by …`,
-`decision approved`, `now merged`), mark its Slack review request
-yourself as `~/.claude/skills/review-pr/slack-approved.md` describes,
-in case the reviewer didn't, and list it under "Done for you".
+When a change reviews the PR or merges it (`review: COMMENTED by …`,
+`review: CHANGES_REQUESTED by …`, `review: APPROVED by …`, `decision
+approved`, `now merged`), mark its Slack review request yourself as
+`~/.claude/skills/review-pr/slack-reactions.md` describes, in case the
+reviewer didn't, and list it under "Done for you". A bot's review, such
+as the CI review bot's, doesn't count.
 
 For a `conflicting with base` or `behind base` change, unless the PR is approved
 (updating it can dismiss the approval; report it instead), ask the idle
