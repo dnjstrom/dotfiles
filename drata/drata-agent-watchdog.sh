@@ -55,18 +55,31 @@ if [ -n "$session" ] && [ "$seen_session" = "$session" ]; then
   ' >"$report/power.log" || true
 
   last_line=$(grep '^\[' "$report/main.log" 2>/dev/null | tail -n 1 || true)
+  # An app that sends the agent a quit Apple Event logs it as
+  # "<sender>[pid:tid] … AESendMessage(aevt,quit … [Drata Agent]".
+  quit_sender=$(grep 'AESendMessage(aevt,quit' "$report/system.log" |
+    tail -n 1 | awk '{ sub(/\[.*/, "", $4); print $4 }' || true)
+  # RunningBoard logs "termination reported by launchd (2, <signal>, …)"
+  # when the agent's app process (not its helpers) ends on a signal.
+  signal=$(grep 'application\.com\.drata\.agent\.[0-9.]*([0-9]*)>:[0-9]*\] termination reported by launchd (2, ' \
+    "$report/system.log" | tail -n 1 |
+    sed 's/.*termination reported by launchd (2, \([0-9]*\),.*/\1/' || true)
   if ls "$report"/*.ips >/dev/null 2>&1; then
     cause="crashed (crash report saved)"
   elif [[ "$last_line" == *"Quitting and updating"* ]]; then
     cause="quit to update and didn't come back"
+  elif [ -n "$quit_sender" ]; then
+    cause="was quit by $quit_sender"
+  elif [ -n "$signal" ]; then
+    cause="was killed by signal $signal ($(kill -l "$signal" 2>/dev/null || echo unknown))"
   # The agent logs "Stopped all jobs." both when quitting and when the Mac
   # sleeps, so it only means a quit when macOS saw the app exit that minute.
   elif [[ "$last_line" == *"Stopped all jobs."* ]] &&
     grep "appDeath for com.drata.agent" "$report/system.log" |
     grep -q "^${last_line:1:16}"; then
-    cause="was asked to quit (Quit menu, Cmd+Q or another app)"
+    cause="was quit from its own menu or Cmd+Q"
   else
-    cause="stopped without logging why (killed?)"
+    cause="stopped without a trace in the logs"
   fi
 
   {
