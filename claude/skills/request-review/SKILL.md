@@ -37,7 +37,7 @@ ready before posting, in merge order:
   | #mission-experience, #mission-experience-internal | `demaai/experience` |
   | #mission-foundation | `demaai/foundation` |
   | #mission-flow | `demaai/flow` |
-  | #mission-customer-success | `demaai/customersuccess` |
+  | #mission-customer-success | `demaai/customersuccess-developers` |
 
   Run `gh pr edit <number> -R <owner>/<repo> --add-reviewer <team>`,
   then check the team shows under `reviewRequests` in `gh pr view
