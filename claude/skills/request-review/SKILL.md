@@ -1,6 +1,6 @@
 ---
 name: request-review
-description: Mark one or more draft PRs for a Linear ticket ready (up to date with their base, CI green; the Foundation team added as reviewer for #mission-foundation) and draft a Slack message that requests reviews on them, in the format used in #mission-experience-internal, and post it to that channel straight away, without asking for approval. Use when asked to request reviews, announce PRs for review, or write a review-request Slack message.
+description: Mark one or more draft PRs for a Linear ticket ready (up to date with their base, CI green; the GitHub team that owns the destination mission-* channel added as reviewer) and draft a Slack message that requests reviews on them, in the format used in #mission-experience-internal, and post it to that channel straight away, without asking for approval. Use when asked to request reviews, announce PRs for review, or write a review-request Slack message.
 argument-hint: [Linear ticket ID] [PR URLs…]
 ---
 
@@ -29,14 +29,24 @@ ready before posting, in merge order:
   caused and push; rerun an unrelated one once. Don't post while a PR
   is red: report which check fails instead.
 - Mark it ready with `gh pr ready` if it's a draft.
-- For #mission-foundation (`C0BSV3QR0KT`), add the Foundation team as
-  a reviewer: `gh pr edit <number> -R <owner>/<repo> --add-reviewer
-  demaai/foundation`, then check `demaai/foundation` shows under
-  `reviewRequests` in `gh pr view <number> -R <owner>/<repo> --json
-  reviewRequests`. Karl
-  tracks Foundation reviews through GitHub's email notifications, so
-  the Slack post alone doesn't reach him. Don't post until every PR has
-  the team.
+- Add the GitHub team that owns the destination channel as a reviewer
+  on every PR, unless it's already in the PR's `reviewRequests`:
+
+  | Channel | Team |
+  | --- | --- |
+  | #mission-experience, #mission-experience-internal | `demaai/experience` |
+  | #mission-foundation | `demaai/foundation` |
+  | #mission-flow | `demaai/flow` |
+  | #mission-customer-success | `demaai/customersuccess` |
+
+  Run `gh pr edit <number> -R <owner>/<repo> --add-reviewer <team>`,
+  then check the team shows under `reviewRequests` in `gh pr view
+  <number> -R <owner>/<repo> --json reviewRequests`. Teams track
+  reviews through GitHub's notifications, so the Slack post alone
+  doesn't reach everyone. Don't post until every PR has the team; if
+  GitHub refuses the request (e.g. the team has no access to the
+  repo), stop and report it. For a channel not in the table (e.g.
+  #mission-forward-deployment, which has no GitHub team), add no team.
 
 ## Format
 
