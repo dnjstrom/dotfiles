@@ -75,6 +75,28 @@ event needed nothing.
   re-authenticating. Report it under "Needs you"; the tick's own Slack
   read still runs.
 
+## Requests from other sessions
+
+A session may ask you, by `SendMessage`, to do something for it: merge,
+deploy, start a session. Step 3's merge and deploy checks apply (a relayed
+go-ahead isn't Daniel's). The requester can't tell from your idle
+notices when you're done: you end a turn on every watcher event, and
+your waits (CI, merge queue, image build, deploy) run in background
+shells and `Monitor`s. So reply to its `from` address yourself:
+
+- When you take it on or refuse it: what you'll do or why not. Tell it
+  you'll message it when you're done, so it needn't subscribe to your
+  idle notices.
+- When it ends, done or failed, including the last step you waited on
+  in the background (the deploy, not only the merge): the outcome, with
+  URLs, first line self-contained.
+
+Keep one line per open request in `$STATE/delegated`
+(`<from> <what> <what it waits on>`) and remove it after the final
+reply. Each tick, check those lines: when a wait ended (or its
+background shell died, e.g. after a restart) without a final reply,
+check the outcome and send it.
+
 ## Tick
 
 Keep each tick quiet: act, then print only what changed. First arm the
