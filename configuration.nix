@@ -144,6 +144,20 @@ in
     };
   };
 
+  # The Drata Agent's login item only starts it at login, so an agent that
+  # quits mid-session stays off until the next login. Relaunch it within five
+  # minutes instead. Polling with `open` (rather than launchd's KeepAlive on
+  # the binary) leaves the login item working without starting a second copy.
+  launchd.user.agents.drata-agent.serviceConfig = {
+    ProgramArguments = [
+      "/bin/sh"
+      "-c"
+      "/usr/bin/pgrep -xq 'Drata Agent' || /usr/bin/open -g -a 'Drata Agent'"
+    ];
+    RunAtLoad = true;
+    StartInterval = 300;
+  };
+
   # Machine-level Zsh support. Personal Zsh settings live below.
   programs.zsh.enable = true;
 
