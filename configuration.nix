@@ -145,17 +145,22 @@ in
   };
 
   # The Drata Agent's login item only starts it at login, so an agent that
-  # quits mid-session stays off until the next login. Relaunch it within five
-  # minutes instead. Polling with `open` (rather than launchd's KeepAlive on
-  # the binary) leaves the login item working without starting a second copy.
+  # quits mid-session stays off until the next login. Relaunch it within a
+  # minute instead, saving what macOS logged about the stop and posting a
+  # notification (drata/drata-agent-watchdog.sh). Polling with `open` (rather
+  # than launchd's KeepAlive on the binary) leaves the login item working
+  # without starting a second copy.
   launchd.user.agents.drata-agent.serviceConfig = {
     ProgramArguments = [
-      "/bin/sh"
-      "-c"
-      "/usr/bin/pgrep -xq 'Drata Agent' || /usr/bin/open -g -a 'Drata Agent'"
+      "${
+        pkgs.writeShellApplication {
+          name = "drata-agent-watchdog";
+          text = builtins.readFile ./drata/drata-agent-watchdog.sh;
+        }
+      }/bin/drata-agent-watchdog"
     ];
     RunAtLoad = true;
-    StartInterval = 300;
+    StartInterval = 60;
   };
 
   # Machine-level Zsh support. Personal Zsh settings live below.

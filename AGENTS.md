@@ -59,6 +59,9 @@ checks (`nix flake check`).
     `home.packages` that Claude's instructions check before running sudo.
   - `ssh/` — `known_hosts`, referenced via `programs.ssh.settings.*
     .UserKnownHostsFile`.
+  - `drata/` — `drata-agent-watchdog.sh`, the launchd user agent
+    (`launchd.user.agents.drata-agent`) that relaunches the Drata Agent and
+    saves diagnostics to `~/Library/Logs/drata-agent-watchdog/` when it stops.
   - `zsh/` — `zshrc`, inlined via `builtins.readFile` into `programs.zsh`.
   - `git/` — `gitconfig`, referenced via `programs.git.includes`.
 
