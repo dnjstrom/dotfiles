@@ -437,10 +437,8 @@ failure in the log's `reason`.
    ```
 
 3. **Escalated,** or anything else went wrong (a pending review already
-   exists, posting failed): rename the window so it stands out,
-   `tmux rename-window -t "$TMUX_PANE" "⚑ rv <repo>#<n>"`, and end with
-   the step 4 report, its first line saying what Daniel needs to look
-   at. Leave the window open.
+   exists, posting failed): end with the step 4 report, its first line
+   saying what Daniel needs to look at. Leave the window open.
 4. **Otherwise,** close the window as the very last command, only if
    it's a supervisor review window (its name starts with `rv `):
 

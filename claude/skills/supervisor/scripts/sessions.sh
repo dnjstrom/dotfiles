@@ -2,7 +2,9 @@
 # Prints a JSON array with one entry per live Claude Code session on this
 # machine, other than the supervisor itself: its name, status, what it
 # waits for, its tmux pane and window, minutes since its transcript last
-# changed, its last assistant text (trimmed), and the PRs it opened.
+# changed, its last assistant text (trimmed to its start and end, so both
+# a report's status line and a closing question survive), and the PRs it
+# opened.
 set -euo pipefail
 
 panes=$(tmux list-panes -a -F '#{pane_pid} #{pane_id} #{window_name}' 2>/dev/null || true)
@@ -56,6 +58,6 @@ claude agents --json | jq -c '.[]' | while read -r session; do
       unattendedReview: ($s.name // "" | startswith("rv-")),
       unattendedShip: ($s.name // "" | startswith("ship-")),
       idleMinutes: $idle, prs: $prs,
-      lastText: ($text | if length > 800 then "…" + .[-800:] else . end)
+      lastText: ($text | if length > 800 then .[:200] + " … " + .[-600:] else . end)
     }'
 done | jq -s '.'

@@ -45,6 +45,6 @@ runs do the research.
    <ticket>: <reason>`.
 6. **Report.** One line per ticket: launched (window name), skipped and
    why, or dropped. Then: keep the Mac on AC with the lid open. In the
-   morning each window ends with its report; a window renamed `⚑ …` is
-   stuck or left something unverified. The supervisor's first tick
-   lists the finished runs.
+   morning each window ends with its report, whose first line says
+   whether it's ready to review or needs Daniel. The supervisor's first
+   tick lists the finished runs.

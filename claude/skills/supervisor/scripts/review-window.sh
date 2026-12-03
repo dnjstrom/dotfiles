@@ -69,7 +69,7 @@ for entry in "${urls[@]}"; do
     elif $mode != "rereview" and any(.reviews[]; .author.login == $me and .commit.oid == $head)
       then "already reviewed at head"
     else "" end' <<<"$pr")
-  if [ -z "$reason" ] && tmux list-windows -a -F '#{window_name}' | grep -qxF -e "rv $repo#$number" -e "⚑ rv $repo#$number"; then
+  if [ -z "$reason" ] && tmux list-windows -a -F '#{window_name}' | grep -qxF "rv $repo#$number"; then
     reason="review window already open"
   fi
   if [ -z "$reason" ] && [ "$mode" != rereview ] && grep -qx "$url $head" "$launched"; then

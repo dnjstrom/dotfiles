@@ -64,7 +64,8 @@ Step 9 runs as written, except that nothing is asked: present it as the
 session's final message, with no question to answer, so a supervisor
 doesn't take it for one. Order it as:
 
-1. one line: ready to review, or stuck and why
+1. one line: ready to review, or needs Daniel (stuck, or something
+   left unverified) and why
 2. the *unattended* Decisions taken and deviations, each as an item to
    review ("Took X over Y because Z"), not a question
 3. the rest of step 9's list: PR URLs and CI status, what wasn't
@@ -76,7 +77,4 @@ Also record it in the ticket's notes task in `~/notes/tasks` (read
 status, the PR URLs, and under `## Next` what Daniel needs to review or
 decide.
 
-Finally, if the run is stuck or anything wasn't verified, rename the
-window so it stands out:
-`tmux rename-window -t "$TMUX_PANE" "⚑ <current name>"`. Leave the
-window open either way: Daniel continues in this session.
+Leave the window open: Daniel continues in this session.
