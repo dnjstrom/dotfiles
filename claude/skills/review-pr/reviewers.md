@@ -110,8 +110,9 @@ also given a one-paragraph summary of the whole PR.
   `CLAUDE.md`/`AGENTS.md`/`CONTRIBUTING.md` or a repo review skill. Quote
   the exact rule in `rule`, and only apply a guidance file to files in
   its own directory or below.
-- Run the relevant tests and type check if the trust rule allows. Note
-  CI failures and whether they relate to the change.
+- Run the relevant tests and type check if the trust rule allows. A
+  failing CI check is not a finding in itself; when one points at a bug
+  in the change, report that bug.
 
 ## Architecture reviewer
 

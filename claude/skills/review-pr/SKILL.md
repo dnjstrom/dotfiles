@@ -372,6 +372,10 @@ changes, however serious the findings:
   without approving or rejecting.
 
 Base it on the findings that survived step 3, not on the dropped ones.
+CI status never holds back an approval: checks fail for many reasons
+(flaky tests, infra, a broken base, work still in progress), and telling
+them apart is the author's job. The review is there to catch mistakes
+and help the author, not to gate the merge.
 
 If comments survived, go straight to step 5 without asking: Daniel has
 authorised posting review comments without reviewing them first. Show
@@ -385,9 +389,8 @@ before anything is posted and ask "Approve the PR?". A yes approves it.
   back, asks him something or defers the fix: post any comments that
   survived, but don't approve. The recommendation is **Escalate**, so
   Daniel answers the thread.
-- No comments, risk low or medium, and no check failing (deploy and
-  approval-gated checks, such as dema-app's "Deploy to staging", don't
-  count): approve in step 5. Daniel has authorised these approvals.
+- No comments, and risk low or medium: approve in step 5, whatever
+  CI's status. Daniel has authorised these approvals.
 - No comments otherwise: the recommendation is **Escalate**. Post
   nothing, and leave the PR to Daniel.
 
@@ -397,7 +400,7 @@ The report, in this order:
   glance what to do with the PR:
   `**Recommendation: <Approve | Comment | Escalate>**`
   followed by a one-sentence reason naming the comments that drive it,
-  or for Escalate, what makes it high risk or which check fails.
+  or for Escalate, what makes it high risk.
 - **Risk:** low, medium or high, with the reason, from step 3.
 - **Summary:** the short `explain` summary from step 2, so Daniel knows
   what the PR is for before reading the comments
