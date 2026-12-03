@@ -176,8 +176,9 @@ user meets it, not just the code that draws it.
 - Read the repo's design guidance first (for dema-app: the `design-ui`,
   `copywriting` and `design-system-development` skills under
   `.claude/skills/` and `docs/design/`), and the Figma design if the
-  intent links one (Figma MCP `get_screenshot`). Load the
-  `claude-in-chrome` skill and its browser tools in one go.
+  intent links one (Figma MCP `get_screenshot`). Load the headless
+  Playwright browser's tools (`mcp__playwright__*`) in one ToolSearch
+  call; not Chrome, which would pop up over Daniel's work.
 - With a running app, open every affected screen in a new tab and work
   through it: each state the change touches (loading, empty, error, long
   or missing data), the interactions, a narrow and a wide viewport, and

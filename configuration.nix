@@ -457,10 +457,8 @@ in
           record it in the notes task.
         - Don't hand back steps that can be run directly, web UI ones
           included (a dex stack, staging, Sentry or another console):
-          do them in Chrome (`claude-in-chrome`), which has Daniel's
-          sign-ins. Sign in to a dex stack with its `__dex/sign-in`
-          URL; elsewhere, ask Daniel to sign in only when a page
-          requires it. Open a URL yourself before handing it over. When a
+          do them in a browser, as below. Open a URL yourself before
+          handing it over. When a
           permission check, the auto-mode classifier or a rule here
           holds a command back (a commit, `gh pr ready`, a production
           deploy, a delete), don't give Daniel a `!` command to paste:
@@ -473,6 +471,17 @@ in
           run it in a side-by-side tmux split pane of this session's
           window (`tmux split-window -h -t "$TMUX_PANE"`), not a new
           window.
+        - Browse in the headless Playwright browser
+          (`mcp__playwright__*`, loaded in one ToolSearch call) by
+          default: checking a UI, screenshots, reading a page. It
+          stays out of sight and starts each session with an empty
+          profile; sign in to a dex stack with its `__dex/sign-in`
+          URL. Chrome (`claude-in-chrome`) pops up over Daniel's
+          work, so use it only for a page that needs Daniel's own
+          sign-ins (Sentry, AWS or another third-party console),
+          when Daniel has to sign in or click something, or when
+          Daniel asks to watch. There, ask Daniel to sign in only
+          when a page requires it.
         - End with a short summary: what changed, the assumptions
           made, and anything Daniel needs to decide or do.
         - In replies, give every PR, ticket, CI run, deploy or preview
