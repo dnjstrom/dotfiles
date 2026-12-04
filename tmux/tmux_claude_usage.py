@@ -3,8 +3,8 @@
 Shows the claude.ai subscription usage limits that Claude Code's status line
 command caches (see claude/statusline.sh), e.g. "5h 4% 4h12m 24h 23% 7d 41%
 3d5h": percentage used per window and time until it resets. The 24h window
-is today's usage as a share of a 7th of the weekly limit, so it can pass
-100%; it resets at midnight, so it has no countdown. The 5h limit only
+is today's usage as a share of today's part of the weekly limit, so it can
+pass 100%; it resets at midnight, so it has no countdown. The 5h limit only
 applies to Ultra accounts until Anthropic verifies them, so it's only shown
 while it's reported and hasn't reset. Deployed by
 configuration.nix as ~/.config/tmux/tmux-claude-usage and run by tmux.conf.
@@ -14,11 +14,14 @@ reset at the current pace: yellow from 70%, red from 90% (on track to run
 out, or nearly). Pace only counts a window's active hours, so idle hours
 don't make usage look lighter than it is: work hours (WORK) for the 24h
 window, as its budget is spent at work, and awake hours (AWAKE) for the
-others. After work, the 24h window's pace is its usage. The first quarter of a
-window counts as a quarter elapsed, so an early burst doesn't extrapolate
-wildly. A window past its reset time (or missing from the cache) has nothing
-used yet, so it shows as full and untouched, e.g. "7d 0% 7d0h", rather than
-vanishing. Nothing is printed when there is no cache.
+others. A weekend day's hours count WEEKEND times as much as a weekday's,
+as less is used then, so a week's pace doesn't assume the weekdays' rate
+carries on through the weekend. After work, the 24h window's pace is its
+usage. The first quarter of a window counts as a quarter elapsed, so an
+early burst doesn't extrapolate wildly. A window past its reset time (or
+missing from the cache) has nothing used yet, so it shows as full and
+untouched, e.g. "7d 0% 7d0h", rather than vanishing. Nothing is printed
+when there is no cache.
 """
 
 import json
@@ -28,9 +31,13 @@ from datetime import datetime, timedelta
 from datetime import time as clock
 
 # Local hours (0-23) from and to which usage is expected; may wrap past
-# midnight.
+# midnight, and the same hour twice means never.
 AWAKE = (7, 0)
 WORK = (7, 17)
+
+# Weight of a Saturday's or Sunday's active hours relative to a weekday's.
+# claude/statusline.sh splits the weekly limit into days by the same weight.
+WEEKEND = 0.2
 
 HOUR = 3600
 DAY = 24 * HOUR
@@ -45,36 +52,39 @@ WINDOWS = [
 ]
 
 
-def idle(start, end, tz, active):
-    """Seconds between timestamps start and end outside active hours.
+def active(start, end, tz, hours):
+    """Seconds between timestamps start and end inside active hours.
 
     Active hours are wall-clock hours in tz (None for the system's local
-    time), so idle hours spanning a DST change are an hour shorter or longer.
+    time), so those spanning a DST change are an hour shorter or longer.
+    Hours starting on a Saturday or Sunday count WEEKEND times as much.
     """
-    idle_to, idle_from = active
+    active_from, active_to = hours
+    if active_from == active_to:
+        return 0
     total = 0
     day = datetime.fromtimestamp(start, tz).date() - timedelta(days=1)
     last = datetime.fromtimestamp(end, tz).date()
     while day <= last:
-        end_day = day if idle_to > idle_from else day + timedelta(days=1)
-        idle_start = datetime.combine(day, clock(idle_from), tz)
-        idle_end = datetime.combine(end_day, clock(idle_to), tz)
-        total += max(
+        end_day = day if active_to > active_from else day + timedelta(days=1)
+        active_start = datetime.combine(day, clock(active_from), tz)
+        active_end = datetime.combine(end_day, clock(active_to), tz)
+        seconds = max(
             0,
-            min(end, idle_end.timestamp())
-            - max(start, idle_start.timestamp()),
+            min(end, active_end.timestamp())
+            - max(start, active_start.timestamp()),
         )
+        total += seconds * (WEEKEND if day.weekday() >= 5 else 1)
         day += timedelta(days=1)
     return total
 
 
-def color(used, resets_at, length, now, tz, active):
+def color(used, resets_at, length, now, tz, hours):
     """tmux color for a window's percentage, by its projected usage."""
     start = resets_at - length
-    active_total = length - idle(start, resets_at, tz, active)
+    active_total = active(start, resets_at, tz, hours)
     if active_total > 0:
-        active_now = (now - start) - idle(start, now, tz, active)
-        elapsed = active_now / active_total
+        elapsed = active(start, now, tz, hours) / active_total
     else:
         elapsed = (now - start) / length
     projected = used / max(elapsed, 0.25)
@@ -95,14 +105,14 @@ def left(seconds):
     return f"{seconds // 60}m"
 
 
-def windows(usage, now, tz=None, active=None):
+def windows(usage, now, tz=None, active_hours=None):
     """(label, percent used, time left or None, color) for each window.
 
-    active overrides windows' active hours, by cache key.
+    active_hours overrides windows' active hours, by cache key.
     """
     result = []
     for key, label, length, optional, countdown, hours in WINDOWS:
-        hours = (active or {}).get(key, hours)
+        hours = (active_hours or {}).get(key, hours)
         window = usage.get(key)
         if window and window["resets_at"] > now:
             used = window["used_percentage"]

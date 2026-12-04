@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tmux_claude_usage import idle, segment, windows  # noqa: E402
+from tmux_claude_usage import WEEKEND, active, segment, windows  # noqa: E402
 
 UTC = timezone.utc
 UTC1 = timezone(timedelta(hours=1))
@@ -36,7 +36,7 @@ def window(used, resets_at):
 def one_day(now, used, resets_at, tz=UTC, active=(8, 17)):
     """The 24h window's (label, percent, left, color) for this reading."""
     usage = {"one_day": window(used, resets_at)}
-    return windows(usage, now, tz=tz, active={"one_day": active})[0]
+    return windows(usage, now, tz=tz, active_hours={"one_day": active})[0]
 
 
 class Display(unittest.TestCase):
@@ -136,42 +136,84 @@ class Pace(unittest.TestCase):
             self.assertEqual(windows(usage, NOON, tz=UTC)[0][3], expected)
 
     def test_7d_paces_over_awake_hours_by_default(self):
-        # Started Thursday 17:00 UTC: 63 of its 7 × 17 = 119 awake hours
-        # (07:00-24:00) have passed by Monday noon.
+        # Started Thursday 17:00 UTC: by Monday noon, its awake hours
+        # (07:00-24:00) have passed but for Monday 12:00-24:00, Tuesday,
+        # Wednesday and Thursday 07:00-17:00: 35.8 of 91.8 weighted hours.
+        # Unweighted, 63 of 119 would leave 37% uncolored.
         resets_at = NOON + 3 * DAY + 5 * HOUR
-        for used, expected in [(37, "default"), (38, "yellow")]:
+        for used, expected in [(27.2, "default"), (27.3, "yellow")]:
             usage = {"seven_day": window(used, resets_at)}
             self.assertEqual(windows(usage, NOON, tz=UTC)[1][3], expected)
+
+    def test_7d_expects_little_use_at_the_weekend(self):
+        # A week from Monday 07:00 UTC: 85 of its 91.8 weighted hours have
+        # passed by Friday 24:00. Unweighted, 85 of 119 would make 65% red.
+        resets_at = NOON + 7 * DAY - 5 * HOUR
+        friday_end = NOON + 4 * DAY + 12 * HOUR
+        for used, expected in [(64, "default"), (65, "yellow")]:
+            usage = {"seven_day": window(used, resets_at)}
+            self.assertEqual(
+                windows(usage, friday_end, tz=UTC)[1][3], expected
+            )
+
+    def test_24h_paces_over_work_hours_at_weekends(self):
+        # Saturday noon: 5 of 10 work hours, both weighted alike.
+        now, day_end = NOON + 5 * DAY, NOON + 5 * DAY + 12 * HOUR
+        self.assertEqual(one_day(now, 34.9, day_end, active=(7, 17))[3],
+                         "default")
+        self.assertEqual(one_day(now, 35, day_end, active=(7, 17))[3],
+                         "yellow")
 
 
 class ActiveHours(unittest.TestCase):
     MIDNIGHT = datetime(2026, 11, 2, tzinfo=UTC).timestamp()
 
-    def test_counts_idle_hours(self):
+    def test_counts_active_hours(self):
         self.assertEqual(
-            idle(self.MIDNIGHT, self.MIDNIGHT + 2 * DAY, UTC, (7, 0)),
-            14 * HOUR,
+            active(self.MIDNIGHT, self.MIDNIGHT + 2 * DAY, UTC, (7, 0)),
+            34 * HOUR,
         )
 
-    def test_counts_idle_hours_wrapping_past_midnight(self):
-        # 00:00-06:00, 22:00-06:00 and 22:00-24:00.
+    def test_counts_active_hours_wrapping_past_midnight(self):
+        # Tuesday 00:00-06:00, 22:00-06:00 and 22:00-24:00.
+        tuesday = self.MIDNIGHT + DAY
         self.assertEqual(
-            idle(self.MIDNIGHT, self.MIDNIGHT + 2 * DAY, UTC, (6, 22)),
+            active(tuesday, tuesday + 2 * DAY, UTC, (22, 6)),
             16 * HOUR,
         )
 
-    def test_counts_partial_idle_hours(self):
+    def test_counts_partial_active_hours(self):
         self.assertEqual(
-            idle(self.MIDNIGHT + 5 * HOUR, self.MIDNIGHT + 23 * HOUR, UTC,
-                 (6, 22)),
-            2 * HOUR,
+            active(self.MIDNIGHT + 5 * HOUR, self.MIDNIGHT + 23 * HOUR, UTC,
+                   (6, 22)),
+            16 * HOUR,
         )
 
-    def test_idle_hours_may_wrap_past_midnight(self):
-        # Monday 05:00, in a 24h window from Sunday 07:00 to Monday 07:00.
+    def test_same_hour_twice_is_never_active(self):
+        self.assertEqual(
+            active(self.MIDNIGHT, self.MIDNIGHT + 2 * DAY, UTC, (0, 0)), 0
+        )
+
+    def test_weekend_hours_count_less(self):
+        # Friday 07:00-24:00 and Saturday's.
+        friday = self.MIDNIGHT + 4 * DAY
+        self.assertAlmostEqual(
+            active(friday, friday + 2 * DAY, UTC, (7, 0)),
+            (17 + 17 * WEEKEND) * HOUR,
+        )
+
+    def test_hours_count_by_the_day_they_start(self):
+        # Sunday 22:00-Monday 06:00 is Sunday's, Monday 22:00-24:00 Monday's.
+        self.assertAlmostEqual(
+            active(self.MIDNIGHT, self.MIDNIGHT + DAY, UTC, (22, 6)),
+            (6 * WEEKEND + 2) * HOUR,
+        )
+
+    def test_active_hours_may_wrap_past_midnight(self):
+        # Tuesday 05:00, in a 24h window from Monday 07:00 to Tuesday 07:00.
         # Active 07:00-24:00, all 17 active hours have passed (66%
         # projected); active 06:00-22:00, 15 of 16 have (70.4%).
-        now, resets_at = NOON - 7 * HOUR, NOON - 5 * HOUR
+        now, resets_at = NOON + 17 * HOUR, NOON + 19 * HOUR
         self.assertEqual(
             one_day(now, 66, resets_at, active=(7, 0))[3], "default"
         )
@@ -193,13 +235,15 @@ class ActiveHours(unittest.TestCase):
         self.assertEqual(one_day(now, 69, resets_at)[3], "yellow")
         self.assertEqual(one_day(now, 69, resets_at, tz=UTC1)[3], "default")
 
-    def test_idle_hours_follow_dst_changes(self):
-        # Sweden leaves DST on 2026-10-25 at 03:00, so 00:00-07:00 that night
-        # lasts 8 hours.
+    def test_active_hours_follow_dst_changes(self):
+        # Sweden leaves DST on Sunday 2026-10-25 at 03:00, so 00:00-07:00
+        # that night lasts 8 hours.
         stockholm = ZoneInfo("Europe/Stockholm")
         start = datetime(2026, 10, 24, 12, tzinfo=stockholm).timestamp()
         end = datetime(2026, 10, 25, 12, tzinfo=stockholm).timestamp()
-        self.assertEqual(idle(start, end, stockholm, (7, 0)), 8 * HOUR)
+        self.assertAlmostEqual(
+            active(start, end, stockholm, (0, 7)), 8 * HOUR * WEEKEND
+        )
 
 
 class Main(unittest.TestCase):
