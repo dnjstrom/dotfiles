@@ -1,6 +1,6 @@
 ---
 name: supervisor
-description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them and react `comment` or `approved` on their Slack review requests as reviews come in, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience or to Daniel on GitHub, and re-review PRs Daniel reviewed when their authors ask for it again. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
+description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them and react `comment` or `approved` on their Slack review requests as reviews come in, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience or to Daniel on GitHub, and re-review PRs Daniel reviewed when their authors ask for it again, and on start resume the windows and sessions a restart or crash closed. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
 argument-hint: [tick]
 disable-model-invocation: true
 ---
@@ -19,11 +19,32 @@ lives in `~/.local/state/claude-supervisor/` (`$STATE` below).
 
 1. Check `ListAgents` names this session `supervisor`. If it doesn't, tell
    Daniel to start it with the `supervisor` shell function and stop.
-2. Schedule the ticks with `CronCreate`: cron `3-59/10 7-16 * * 1-5` (Daniel works 7–17),
+2. Restore what a restart lost. Run `session-snapshot plan`
+   (claude/session_snapshot.py, which a launchd agent runs every minute
+   to snapshot every tmux window and its Claude session). It prints the
+   windows from the last snapshot before this tmux server started (a
+   reboot or tmux crash) that aren't open now, or no windows when
+   there's nothing to restore or this server was already restored. Run
+   each window's `launch` with `bash -c`, in order, 3 seconds apart: it
+   recreates the window with its name and cwd and resumes its Claude
+   sessions by ID, telling each one it was restarted and its background
+   shells, Monitors, crons and dex stacks are gone, and those that were
+   mid-turn to continue. Then run `session-snapshot mark-restored`, so
+   the next start doesn't reopen windows Daniel has closed since. Report
+   the restored windows to Daniel, one line each: window name and
+   session name, marking those that were mid-turn, and naming the
+   program of windows that ran something other than a shell or Claude
+   (`commands`, e.g. nvim, process-compose), as they come back as a
+   shell. When Daniel asks to restore sessions lost while tmux kept
+   running (e.g. a mass kill), pick the snapshot from just before it in
+   `~/.local/state/session-snapshots/` (named `<time>_<tmux server
+   start>.json`), run `session-snapshot plan <file>` and launch the
+   same way, without `mark-restored`.
+3. Schedule the ticks with `CronCreate`: cron `3-59/10 7-16 * * 1-5` (Daniel works 7–17),
    prompt `/supervisor tick`. Tell Daniel the actual next run time from the
    result, and that recurring jobs expire after 7 days, so the session
    needs a restart weekly.
-3. Run a tick now. It arms the watcher.
+4. Run a tick now. It arms the watcher.
 
 ## Watcher
 

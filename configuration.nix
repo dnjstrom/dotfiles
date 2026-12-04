@@ -166,6 +166,19 @@ in
     StartInterval = 60;
   };
 
+  # Snapshots every tmux window and the Claude session in it each minute
+  # (claude/session_snapshot.py), so the supervisor can resume them after a
+  # restart or crash. PATH reaches the same tmux and claude as the shell.
+  launchd.user.agents.session-snapshot.serviceConfig = {
+    ProgramArguments = [
+      "${inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.session-snapshot}/bin/session-snapshot"
+    ];
+    EnvironmentVariables.PATH = "/etc/profiles/per-user/daniel/bin:/usr/bin:/bin";
+    RunAtLoad = true;
+    StartInterval = 60;
+    StandardErrorPath = "/Users/daniel/Library/Logs/session-snapshot.log";
+  };
+
   # Machine-level Zsh support. Personal Zsh settings live below.
   programs.zsh.enable = true;
 
@@ -343,6 +356,8 @@ in
         runtimeInputs = [ pkgs.gawk ];
         text = builtins.readFile ./claude/touch-id-available.sh;
       })
+      # `session-snapshot plan`, which the supervisor restores from.
+      inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.session-snapshot
     ];
 
     # redis-server refuses to start if its data dir doesn't exist;

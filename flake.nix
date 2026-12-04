@@ -132,6 +132,13 @@
             pkgs.writers.writePython3 "claude-pkill-guard" { }
               (builtins.readFile ./claude/pkill_guard.py);
 
+          # Records tmux windows and their Claude sessions every minute for
+          # the supervisor to restore after a restart, run by the
+          # session-snapshot launchd agent in configuration.nix.
+          session-snapshot =
+            pkgs.writers.writePython3Bin "session-snapshot" { }
+              (builtins.readFile ./claude/session_snapshot.py);
+
           # Alacritty's bell command, deployed by configuration.nix.
           play-alert-sound = pkgs.runCommandCC "play-alert-sound" { } ''
             mkdir -p $out/bin
@@ -169,6 +176,15 @@
                 # The deployed build denies the incident's command.
                 echo '{"tool_input": {"command": "pkill -f a -u 501"}}' \
                   | ${self.packages.${system}.claude-pkill-guard} | grep -q '"deny"'
+                touch $out
+              '';
+
+          session-snapshot =
+            pkgs.runCommand "session-snapshot-test" { nativeBuildInputs = [ pkgs.python3 ]; }
+              ''
+                cp ${./claude/session_snapshot.py} session_snapshot.py
+                cp ${./claude/session_snapshot_test.py} session_snapshot_test.py
+                python -m unittest -v session_snapshot_test
                 touch $out
               '';
         };
