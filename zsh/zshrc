@@ -51,9 +51,10 @@ alias cat='bat'
 alias c='claude'
 # Keep the Mac awake on AC power (display may sleep / screen may lock) while Claude runs
 alias claude='caffeinate -s claude'
-# The session supervising the others (claude/skills/supervisor); the variable
-# tells the Stop hook it's the supervisor
+# The session supervising the others (claude/skills/supervisor), in a window
+# named "supervisor"; the variable tells the Stop hook it's the supervisor
 supervisor() {
+  [ -n "$TMUX_PANE" ] && tmux rename-window -t "$TMUX_PANE" supervisor
   CLAUDE_SUPERVISOR=1 caffeinate -s claude --name supervisor "/supervisor" "$@"
 }
 
