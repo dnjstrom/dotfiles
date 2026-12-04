@@ -126,6 +126,12 @@
             pkgs.writers.writePython3 "tmux-claude-usage" { }
               (builtins.readFile ./tmux/tmux_claude_usage.py);
 
+          # Claude Code PreToolUse hook refusing pkill/pgrep calls that BSD
+          # would misread, wired up by configuration.nix.
+          claude-pkill-guard =
+            pkgs.writers.writePython3 "claude-pkill-guard" { }
+              (builtins.readFile ./claude/pkill_guard.py);
+
           # Alacritty's bell command, deployed by configuration.nix.
           play-alert-sound = pkgs.runCommandCC "play-alert-sound" { } ''
             mkdir -p $out/bin
@@ -134,21 +140,38 @@
           '';
         };
 
-      checks.${system}.tmux-claude-usage =
+      checks.${system} =
         let
           pkgs = inputs.nixpkgs.legacyPackages.${system};
-          # tzdata for the DST test, as the build sandbox may lack the
-          # system's zoneinfo.
-          python = pkgs.python3.withPackages (ps: [ ps.tzdata ]);
         in
-        pkgs.runCommand "tmux-claude-usage-test" { nativeBuildInputs = [ python ]; } ''
-          cp ${./tmux/tmux_claude_usage.py} tmux_claude_usage.py
-          cp ${./tmux/tmux_claude_usage_test.py} tmux_claude_usage_test.py
-          python -m unittest -v tmux_claude_usage_test
-          # The deployed build runs, printing nothing without a cache.
-          [ -z "$(XDG_CACHE_HOME=$TMPDIR ${self.packages.${system}.tmux-claude-usage})" ]
-          touch $out
-        '';
+        {
+          tmux-claude-usage =
+            let
+              # tzdata for the DST test, as the build sandbox may lack the
+              # system's zoneinfo.
+              python = pkgs.python3.withPackages (ps: [ ps.tzdata ]);
+            in
+            pkgs.runCommand "tmux-claude-usage-test" { nativeBuildInputs = [ python ]; } ''
+              cp ${./tmux/tmux_claude_usage.py} tmux_claude_usage.py
+              cp ${./tmux/tmux_claude_usage_test.py} tmux_claude_usage_test.py
+              python -m unittest -v tmux_claude_usage_test
+              # The deployed build runs, printing nothing without a cache.
+              [ -z "$(XDG_CACHE_HOME=$TMPDIR ${self.packages.${system}.tmux-claude-usage})" ]
+              touch $out
+            '';
+
+          claude-pkill-guard =
+            pkgs.runCommand "claude-pkill-guard-test" { nativeBuildInputs = [ pkgs.python3 ]; }
+              ''
+                cp ${./claude/pkill_guard.py} pkill_guard.py
+                cp ${./claude/pkill_guard_test.py} pkill_guard_test.py
+                python -m unittest -v pkill_guard_test
+                # The deployed build denies the incident's command.
+                echo '{"tool_input": {"command": "pkill -f a -u 501"}}' \
+                  | ${self.packages.${system}.claude-pkill-guard} | grep -q '"deny"'
+                touch $out
+              '';
+        };
 
       formatter.${system} =
         inputs.nixpkgs.legacyPackages.${system}.nixfmt;

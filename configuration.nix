@@ -652,7 +652,9 @@ in
         # re-marks the pane active. The Subagent* hooks let Stop hold off on
         # "done" while background subagents are still running (see
         # claude/agent-state-hook.sh). SessionStart puts an index of the notes
-        # vault into context (claude/notes-index.sh). PermissionRequest and Stop
+        # vault into context (claude/notes-index.sh). PreToolUse refuses
+        # pkill/pgrep calls that macOS's BSD versions would read as extra
+        # patterns (claude/pkill_guard.py). PermissionRequest and Stop
         # also ring the bell in the pane, so waiting for input is audible. The
         # running, needs-input and done states are also logged for the
         # supervisor's watcher (claude/skills/supervisor/scripts/watch.sh).
@@ -699,6 +701,17 @@ in
             SubagentStart = [ (hook "subagent-start") ];
             SubagentStop = [ (hook "subagent-stop") ];
             Stop = [ (hook "done") ];
+            PreToolUse = [
+              {
+                matcher = "Bash";
+                hooks = [
+                  {
+                    type = "command";
+                    command = "${inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.claude-pkill-guard}";
+                  }
+                ];
+              }
+            ];
             SessionStart = [
               {
                 hooks = [

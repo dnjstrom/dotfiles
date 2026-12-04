@@ -53,7 +53,11 @@ checks (`nix flake check`).
     `agent-state-hook.sh` (pane state, bell, and supervisor event log),
     built into the script behind
     `programs.claude-code.settings.hooks`, as is `notes-index.sh` (the
-    SessionStart hook indexing `~/notes`), and `statusline.sh`, built into
+    SessionStart hook indexing `~/notes`), `pkill_guard.py`, the
+    PreToolUse hook on Bash that refuses pkill/pgrep calls macOS's BSD
+    versions would read as extra patterns (built as a flake package; its
+    `pkill_guard_test.py` runs as a flake check, or directly with
+    `python3 -m unittest claude/pkill_guard_test.py`), and `statusline.sh`, built into
     the script behind `programs.claude-code.settings.statusLine`, and
     `touch-id-available.sh`, the `touch-id-available` command in
     `home.packages` that Claude's instructions check before running sudo.
