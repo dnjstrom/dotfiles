@@ -98,6 +98,9 @@ in
       "1password"
       "figma"
       "google-chrome"
+      # Playwright MCP's browser; a separate app so Spotlight never hands
+      # "Google Chrome" over to a headless Playwright instance.
+      "google-chrome@beta"
       "google-drive"
       "phoenix"
       "slack"
