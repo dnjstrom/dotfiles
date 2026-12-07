@@ -214,6 +214,10 @@ count in `$STATE/reviews-seen`).
 
 ### 3. Daniel's PRs
 
+Daniel's PRs means his PRs in the `demaai` org only. Leave his personal
+repos (`dnjstrom/*`) out of everything here, including ad-hoc PR
+listings (`gh search prs --owner demaai`).
+
 The watcher runs `prs.sh` every 90 seconds and passes on each change as
 a `pr` event; the tick doesn't run it, since each run consumes the
 changes it prints. For a new review, new unresolved threads or new comments,
