@@ -418,6 +418,8 @@ in
         dema-logfire-production.url = "https://mcp-logfire.internal.production.dema.ai/mcp";
         dema-prefect-staging.url = "https://mcp-prefect.internal.staging.dema.ai/mcp";
         dema-prefect-production.url = "https://mcp-prefect.internal.production.dema.ai/mcp";
+        # Dema's Mixpanel project is in the EU data residency.
+        mixpanel.url = "https://mcp-eu.mixpanel.com/mcp";
         lista.url = "https://lista.tail463646.ts.net/mcp";
         home-assistant.url = "https://home-assistant.tail463646.ts.net/api/mcp";
         # Chrome Beta, not Chrome: a headless Playwright Chrome makes
