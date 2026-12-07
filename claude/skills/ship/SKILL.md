@@ -158,8 +158,12 @@ listed in steps 6 and 8 and in *Review loops*.
      take it back through step 4, and wait for approval.
    - Before the review: `git fetch`, merge `origin/<default>` (merge, not
      rebase, as `address-pr-comments` does), and rerun the automated
-     criteria. Then check the manual criteria in the running app (the
-     `dex` skill for dema, otherwise the `run` skill). If that isn't
+     criteria. For stacked branches, merge it into the bottom one and
+     each branch below into the one above, bottom up; keep them in sync
+     the same way whenever a lower branch changes, never with
+     `gh stack rebase`, `sync` or `push`, which force-push. Then check
+     the manual criteria in the running app (the `dex` skill for dema,
+     otherwise the `run` skill). If that isn't
      possible, record why for step 9. For a UI change, leave the app
      running for the review.
 7. **Review** — run the branch through a review loop, each round a run
@@ -195,7 +199,10 @@ listed in steps 6 and 8 and in *Review loops*.
      bottom to top, with
      `gh stack link <PR URL>...` (without `--open`, so they stay
      drafts). Plain `gh pr create` never creates the stack on GitHub,
-     only PRs that GitHub then offers to stack.
+     only PRs that GitHub then offers to stack. The stack merges in one
+     go from its top PR once every PR in it is approved, and a fix to a
+     PR above the bottom one keeps its approval, so a stack costs fewer
+     re-reviews than separate PRs into `main`.
    - Watch CI with `gh pr checks --watch`. If a check fails because of
      the change, fix it, rerun the automated criteria, push again, and,
      if the fix changes what the PR does, update its body with

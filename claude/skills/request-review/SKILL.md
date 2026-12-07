@@ -25,6 +25,12 @@ ready before posting, in merge order:
 - Bring it up to date: `git fetch`, merge `origin/<base>` (merge, not
   rebase; for a stacked PR, its parent branch), and push if that added
   commits. Stop and report on a conflict that needs a judgement call.
+  This is the last update before review: once a PR into `main` is
+  approved, any push to it dismisses the approval.
+- For PRs that build on each other, check they're one GitHub stack
+  (the same `stack.id` in `gh api repos/<owner>/<repo>/pulls/<n>`), and
+  link them bottom to top with `gh stack link <PR URL>...` if not, so
+  they can be merged together once approved.
 - Wait for CI with `gh pr checks --watch`. Fix a failure the merge
   caused and push; rerun an unrelated one once. Don't post while a PR
   is red: report which check fails instead.

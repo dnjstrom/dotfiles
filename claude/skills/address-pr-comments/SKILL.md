@@ -153,7 +153,12 @@ approval of an earlier version doesn't carry over.
 Before making any change:
 
 - `git fetch origin`. If the local branch is behind its remote, pull
-  with `--ff-only`. If it has diverged, stop and ask.
+  with `--ff-only`. If it has diverged, stop and ask, unless GitHub
+  rewrote it: after a PR lower in its GitHub stack merged, GitHub
+  rebases the rest of the stack onto the base and force-pushes it
+  (`head_ref_force_pushed` in the PR's timeline right after that
+  merge). Then, with no local commits missing from the remote, reset
+  to the remote.
 - Bring in the base branch: `git merge origin/<base>`. Merging, not
   rebasing, so the push never needs force, the existing comments keep
   their anchors and commit SHAs in replies stay valid. Rebase only if
@@ -200,6 +205,14 @@ Once the review loop settles, push with plain `git push`. Running this
 skill counts as approval to push these commits; never force-push. If the
 push is rejected because the remote moved, fetch, merge, rerun the tests,
 and push again. Report the pushed commits.
+
+If PRs sit above this one in a GitHub stack (the `stack` field of
+`gh api repos/<owner>/<repo>/pulls/<n>`), carry the commits up: in
+each PR's branch above it, bottom up, merge the branch below and push
+plainly. GitHub refuses to merge a stack in which a branch doesn't
+contain the one below it, and these pushes don't dismiss approvals,
+since those PRs' base isn't `main`. Never use `gh stack rebase`,
+`sync` or `push` for this: they rebase and force-push.
 
 ## 9. Reply
 
