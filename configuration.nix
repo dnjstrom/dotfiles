@@ -402,6 +402,38 @@ in
         ff = ./claude/skills/ff;
         overnight = ./claude/skills/overnight;
       };
+      # Loaded through the module's plugin, so tools are named
+      # mcp__plugin_claude-code-home-manager_<server>__<tool>. OAuth tokens
+      # live in the keychain, not here.
+      mcpServers = {
+        dema-aws-api-staging.url = "https://mcp-aws-api.internal.staging.dema.ai/mcp";
+        dema-aws-api-production.url = "https://mcp-aws-api.internal.production.dema.ai/mcp";
+        dema-aws-billing-staging.url = "https://mcp-aws-billing-cost-management.internal.staging.dema.ai/mcp";
+        dema-aws-billing-production.url = "https://mcp-aws-billing-cost-management.internal.production.dema.ai/mcp";
+        dema-grafana-staging.url = "https://mcp-grafana.internal.staging.dema.ai/mcp";
+        dema-grafana-production.url = "https://mcp-grafana.internal.production.dema.ai/mcp";
+        dema-kubernetes-staging.url = "https://mcp-kubernetes.internal.staging.dema.ai/mcp";
+        dema-kubernetes-production.url = "https://mcp-kubernetes.internal.production.dema.ai/mcp";
+        dema-logfire-staging.url = "https://mcp-logfire.internal.staging.dema.ai/mcp";
+        dema-logfire-production.url = "https://mcp-logfire.internal.production.dema.ai/mcp";
+        dema-prefect-staging.url = "https://mcp-prefect.internal.staging.dema.ai/mcp";
+        dema-prefect-production.url = "https://mcp-prefect.internal.production.dema.ai/mcp";
+        lista.url = "https://lista.tail463646.ts.net/mcp";
+        home-assistant.url = "https://home-assistant.tail463646.ts.net/api/mcp";
+        # Chrome Beta, not Chrome: a headless Playwright Chrome makes
+        # Spotlight activate it instead of launching Daniel's Chrome.
+        playwright = {
+          command = "npx";
+          args = [
+            "@playwright/mcp@latest"
+            "--browser"
+            "chrome-beta"
+            "--sandbox"
+            "--headless"
+            "--isolated"
+          ];
+        };
+      };
       lspServers = {
         # Bare command on purpose: ty is provided per project by .envrc, so
         # claude must be launched from a direnv-loaded shell to find it.
@@ -509,7 +541,8 @@ in
           window (`tmux split-window -h -t "$TMUX_PANE"`), not a new
           window.
         - Browse in the headless Playwright browser
-          (`mcp__playwright__*`, loaded in one ToolSearch call) by
+          (`mcp__plugin_claude-code-home-manager_playwright__*`,
+          loaded in one ToolSearch call) by
           default: checking a UI, screenshots, reading a page. It
           stays out of sight and starts each session with an empty
           profile; sign in to a dex stack with its `__dex/sign-in`
