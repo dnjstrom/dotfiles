@@ -280,8 +280,11 @@ thread, or push), then run it again. A rerun posts only what's missing.
   draft the smallest correction, and post it only once Daniel approves.
 - If the PR isn't a draft, re-request review from every human reviewer
   whose comments were addressed (`gh pr edit --add-reviewer <login>`),
-  whether their review requested changes or only commented. Skip bots.
-  Never mark a draft ready.
+  whether their review requested changes or only commented. Skip bots,
+  and skip a reviewer whose approval still stands (a PR whose base
+  isn't `main` keeps it through pushes) when the fixes do no more than
+  their comments asked: asking again only costs them a review. Never
+  mark a draft ready.
 
 Finish with a summary: the comments addressed per outcome, the commits
 pushed, the tickets created, the threads resolved and those left open,

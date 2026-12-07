@@ -194,15 +194,31 @@ listed in steps 6 and 8 and in *Review loops*.
      `admin` drafts in step 9. When the PR already exists and the
      screenshots changed since, update its body the same way. Never
      force-push and never mark the PR ready.
+   - Before opening the first PR, look for Daniel's other open PRs in
+     the repo that change the same files as this work (`gh pr list
+     --author @me --state open --json url,headRefName,files` against
+     `git diff --name-only origin/<default>...`), other tickets' and
+     other sessions' included. Side by side they'd conflict with each
+     other at every merge, and each update after approval costs a
+     re-review. If there are any, build on the GitHub stack holding them
+     (with several, the one with the most overlap) instead of `main`:
+     merge its top branch into this branch, resolve the conflicts, rerun
+     the automated criteria, open the bottom PR with `--base` set to
+     that branch, and append the PRs to the stack with `gh stack link
+     <stack number> <PR URL>...` (`stack.number` in `gh api
+     repos/<owner>/<repo>/pulls/<n>`; for an unstacked PR, pass its URL
+     first instead). Record it under **Decisions taken**.
    - For several PRs, open each with `--base` set to the branch below
      it; once the top one is open, link them all into a GitHub stack,
      bottom to top, with
      `gh stack link <PR URL>...` (without `--open`, so they stay
      drafts). Plain `gh pr create` never creates the stack on GitHub,
-     only PRs that GitHub then offers to stack. The stack merges in one
-     go from its top PR once every PR in it is approved, and a fix to a
-     PR above the bottom one keeps its approval, so a stack costs fewer
-     re-reviews than separate PRs into `main`.
+     only PRs that GitHub then offers to stack. A stack merges from its
+     top PR, everything below it in one go, and a fix to a PR above the
+     bottom one keeps its approval.
+   - After any later push to a PR with PRs above it in a stack, other
+     tickets' included, carry it up as `address-pr-comments` step 8
+     describes.
    - Watch CI with `gh pr checks --watch`. If a check fails because of
      the change, fix it, rerun the automated criteria, push again, and,
      if the fix changes what the PR does, update its body with

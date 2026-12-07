@@ -253,31 +253,33 @@ When Daniel asks you to merge or deploy ("merge what's done", "go
 ahead and deploy if appropriate"), do it yourself in this session:
 Daniel's message here is the go-ahead, and a relayed one isn't, so a
 session refuses it or its permission check blocks it. Per PR, check
-it's approved at its current head (or, in a stack, with only merges
-of the branch below pushed since), CI is green, it isn't in
-`$STATE/holds`, its merge or deploy order (PR body's Rollout) is met
-and no deploy of that repo is already running. Then merge it, without
-updating the branch (which would dismiss the approval), with
+GitHub counts it as approved (`reviewDecision`; in a stack an approval
+outlasts pushes that address the reviewer's comments), CI is green, it
+isn't in `$STATE/holds`, its merge or deploy order (PR body's Rollout)
+is met and no deploy of that repo is already running. Then merge it,
+without updating the branch (which would dismiss the approval), with
 `bash ~/.claude/skills/supervisor/scripts/merge-pr.sh <url>`. It uses
 GitHub's asynchronous merge API, the only one that merges a PR in a
-GitHub stack (`gh pr merge` refuses those): it adds the PR to the merge
-queue where the repo has one (`enqueued`; watch it land) and merges it
-directly elsewhere. For a stacked PR it merges every open PR below it
-too, in one go, and refuses unless each one is approved, ready and
-green. So for a stack, merge from its top PR, not PR by PR. When only
-part of a stack is approved, merge up to the highest PR that, with
-everything below it, is approved and green (`--dry-run` lists the
-chain). If the PR right above that is already approved and only waits
-for CI, wait for it instead: after a partial merge GitHub rebases the
-rest of the stack onto `main` and force-pushes it as Daniel, which
-dismisses the new bottom PR's approval. On `failed`, check the base
-branch's log before retrying: a failed stack merge can leave the
-commits on the base branch with the upper PRs still open. For a
-deploy, also check it ships nothing unfinished from others. Report
-anything that fails a check under "Needs you". Tell the owning
-session what landed, so it runs its post-merge checks and updates its
-notes task; after a partial stack merge, also that GitHub rewrote the
-remaining branches, so its local ones need resetting to the remote.
+GitHub stack (`gh pr merge` refuses those): it adds the PR to the
+merge queue where the repo has one (`enqueued`; watch it land) and
+merges it directly elsewhere. For a stacked PR it merges every open PR
+below it too, in one go, and refuses unless each one is approved,
+ready and green. So for a stack, merge from a PR high in it, not PR by
+PR. A stack can hold several tickets' PRs; merge at a ticket border:
+up to the last PR of the highest ticket whose PRs, with everything
+below them, are approved and green (`--dry-run` lists the chain),
+never part of a ticket's PRs. If the PR right above that is already
+approved and only waits for CI, wait for it instead: after a partial
+merge GitHub rebases the rest of the stack onto `main` and
+force-pushes it as Daniel, which dismisses the new bottom PR's
+approval. On `failed`, check the base branch's log before retrying: a
+failed stack merge can leave the commits on the base branch with the
+upper PRs still open. For a deploy, also check it ships nothing
+unfinished from others. Report anything that fails a check under
+"Needs you". Tell the owning session what landed, so it runs its
+post-merge checks and updates its notes task; after a partial stack
+merge, also that GitHub rewrote the remaining branches, so its local
+ones need resetting to the remote.
 
 ### 4. Digest
 

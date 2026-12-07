@@ -27,10 +27,13 @@ ready before posting, in merge order:
   commits. Stop and report on a conflict that needs a judgement call.
   This is the last update before review: once a PR into `main` is
   approved, any push to it dismisses the approval.
-- For PRs that build on each other, check they're one GitHub stack
-  (the same `stack.id` in `gh api repos/<owner>/<repo>/pulls/<n>`), and
-  link them bottom to top with `gh stack link <PR URL>...` if not, so
-  they can be merged together once approved.
+- First recheck what `/ship` step 8 checks when it opens a PR: if a PR
+  into `main` now changes the same files as another of Daniel's open
+  PRs in the repo (one opened since, say), build it on that PR's stack
+  as described there. And check PRs that build on each other are one
+  GitHub stack (the same `stack.id` in `gh api
+  repos/<owner>/<repo>/pulls/<n>`); link them bottom to top with
+  `gh stack link <PR URL>...` if not.
 - Wait for CI with `gh pr checks --watch`. Fix a failure the merge
   caused and push; rerun an unrelated one once. Don't post while a PR
   is red: report which check fails instead.
