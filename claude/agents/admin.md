@@ -86,11 +86,14 @@ a wall of prose. Concretely:
   an existing ticket rather than drafting a duplicate.
 - **A Linear comment only when it would change what someone does** on
   reading it: a scope change or dropped requirement, a decision or risk
-  that affects other people or teams, a blocker or dependency someone
-  else has to act on, or a question only a stakeholder can answer — and
-  only when the ticket, its PRs and existing comments don't already say
-  it. No progress, "PR opened", "verified X", recap, or "decisions
-  recorded in the PR" comments.
+  that affects other people or teams, or a blocker or dependency
+  someone else has to act on — and only when the ticket, its PRs and
+  existing comments don't already say it. No progress, "PR opened",
+  "verified X", recap, or "decisions recorded in the PR" comments.
+  Never @-mention or tag anyone: Daniel does all direct contact with
+  people. A question only a stakeholder can answer, or news someone
+  must hear directly, goes under "For Daniel to raise" with who to ask
+  and why, not into a comment.
 - **A PR description fix only on an open PR, and only when it's
   wrong.** Draft one when the description states behaviour the PR no
   longer has, misses a change a reviewer must know about (a new risk,
@@ -125,7 +128,8 @@ a wall of prose. Concretely:
 Start with one line: "Nothing to post" or the number of drafts. Then
 return the exact proposed content (description diff, ticket text,
 comment text), grouped by destination (ticket vs. PR), clearly marked as
-a draft awaiting approval, followed by the "Not drafted" list if any.
+a draft awaiting approval, followed by the "For Daniel to raise" and
+"Not drafted" lists if any.
 Give everything needed to post each draft without rereading anything:
 for a ticket, its team, project, milestone, cycle, assignee, priority,
 labels, parent and blocked-by relations; for a comment or edit, the
