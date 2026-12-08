@@ -250,9 +250,18 @@ a PR whose base isn't `main` keep its approval. With no owning session,
 report it under "Needs you".
 
 When Daniel asks you to merge or deploy ("merge what's done", "go
-ahead and deploy if appropriate"), do it yourself in this session:
-Daniel's message here is the go-ahead, and a relayed one isn't, so a
-session refuses it or its permission check blocks it. Per PR, check
+ahead and deploy if appropriate"), hand each PR to the session that
+owns it: it knows the PR's rollout and post-merge checks, and watches
+its own deploy. Send it Daniel's words with their time, the checks
+below and the merge script's usage, and ask it to merge, deploy and
+report in its pane. Say that a permission check that blocks a merge or
+deploy is left for Daniel in that pane, never passed to another
+session. Point out order between sessions: PRs that conflict
+(the second one updates once, after the first lands, and asks for
+re-approval), and deploys of the same repo that one run can carry.
+Do it yourself in this session only for a PR with no owning session,
+or a GitHub stack whose PRs belong to several sessions (one merge
+from the top, then tell each session what landed). Per PR, check
 GitHub counts it as approved (`reviewDecision`; in a stack an approval
 outlasts pushes that address the reviewer's comments), CI is green, it
 isn't in `$STATE/holds`, its merge or deploy order (PR body's Rollout)
@@ -276,7 +285,7 @@ approval. On `failed`, check the base branch's log before retrying: a
 failed stack merge can leave the commits on the base branch with the
 upper PRs still open. For a deploy, also check it ships nothing
 unfinished from others. Report anything that fails a check under
-"Needs you". Tell the owning session what landed, so it runs its
+"Needs you". When you merged it yourself, tell the owning session what landed, so it runs its
 post-merge checks and updates its notes task; after a partial stack
 merge, also that GitHub rewrote the remaining branches, so its local
 ones need resetting to the remote.
