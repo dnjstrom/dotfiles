@@ -60,7 +60,7 @@ ready before posting, in merge order:
 ## Format
 
 ```
-:pr-opened: [<TICKET-ID>](<Linear issue URL>) **<Ticket title>**
+:pr-opened: [<TICKET-ID>](<Linear issue URL>): **<Ticket title>**
 - <What the PR does> [<repo>#<number>](<PR URL>)
 - <What the PR does> [<repo>#<number>](<PR URL>)
 ```
@@ -68,7 +68,7 @@ ready before posting, in merge order:
 Example:
 
 ```
-:pr-opened: [EXP-927](https://linear.app/demaai/issue/EXP-927/visible-order-types-and-statuses) **Visible order types and statuses**
+:pr-opened: [EXP-927](https://linear.app/demaai/issue/EXP-927/visible-order-types-and-statuses): **Visible order types and statuses**
 - Lets admins change which order types and statuses count in their reports [dema-api#1515](https://github.com/demaai/dema-api/pull/1515)
 - Shows the setting on a new read-only Settings page [dema-app#2244](https://github.com/demaai/dema-app/pull/2244)
 - Counts orders by type and status, including orders the setting hides [statistics-api#1535](https://github.com/demaai/statistics-api/pull/1535)
@@ -79,8 +79,8 @@ Rules:
 - **First line:** `:pr-opened:`, then the ticket ID as a Markdown link,
   then the ticket title in bold with double asterisks (`**…**`):
   `slack_send_message` takes standard Markdown, where single asterisks
-  are italic. Only the title is bold. No parentheses or colon around the
-  ID.
+  are italic. Only the title is bold. A colon follows the ID link
+  (`[EXP-927](…): **…**`), with no parentheses around it.
 - **One bullet per PR** (`-`, an unordered list), with no leading repo
   name. Each bullet says in plain words what the PR does for its users,
   starting with a capitalised verb ("Lets…", "Shows…", "Counts…"). Keep
@@ -91,7 +91,7 @@ Rules:
   bullet and put the PR tag at the end of the first line instead:
 
   ```
-  :pr-opened: [EXP-1684](https://linear.app/demaai/issue/EXP-1684/give-each-signal-rule-its-own-files-so-rule-prs-stop-conflicting) **Give each signal rule its own files so rule PRs stop conflicting** [merchant-health#98](https://github.com/demaai/merchant-health/pull/98)
+  :pr-opened: [EXP-1684](https://linear.app/demaai/issue/EXP-1684/give-each-signal-rule-its-own-files-so-rule-prs-stop-conflicting): **Give each signal rule its own files so rule PRs stop conflicting** [merchant-health#98](https://github.com/demaai/merchant-health/pull/98)
   ```
 
   A single PR whose bullet adds something to the title keeps the usual
