@@ -175,22 +175,15 @@ const flash = (text, screen) =>
     },
   }).show();
 
-const layouts = [devLayout, fullsizeLayout];
-let currentLayout = -1;
-
-const activate = (index) => {
-  currentLayout = index;
+const activate = (layout) => () => {
   // Flash first, and rearrange on the next tick so the notice gets drawn
   // before the slow work of moving and focusing windows.
-  flash(layouts[index].name, physicalScreens().main);
+  flash(layout.name, physicalScreens().main);
   setTimeout(() => {
-    applyLayout(layouts[index]);
-    focusInOrder(layouts[index].focus);
+    applyLayout(layout);
+    focusInOrder(layout.focus);
   }, 0);
 };
-
-// Cycle through layouts, like tmux's next-layout.
-const nextLayout = () => activate((currentLayout + 1) % layouts.length);
 
 const fullscreen = () => {
   const window = Window.focused();
@@ -202,7 +195,8 @@ const fullscreen = () => {
 
 /* Keybindings */
 
-Key.on("space", ["shift", "alt", "ctrl"], nextLayout);
+Key.on("space", ["shift", "alt", "ctrl"], activate(devLayout));
+Key.on("space", ["shift", "alt", "ctrl", "cmd"], activate(fullsizeLayout));
 
 Key.on("space", ["ctrl", "alt"], () => place(Window.focused(), slots.full));
 Key.on("f", ["ctrl", "alt"], fullscreen);
