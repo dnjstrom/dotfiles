@@ -85,6 +85,17 @@ Rules:
   starting with a capitalised verb ("Lets…", "Shows…", "Counts…"). Keep
   it to one short clause, with no implementation detail (no field,
   scope or function names).
+- **One PR that only restates the ticket title:** when there's a single
+  PR and its bullet would say what the title already says, drop the
+  bullet and put the PR tag on the first line instead, after the ticket
+  link and a ` · `:
+
+  ```
+  :pr-opened: **Give each signal rule its own files so rule PRs stop conflicting** [EXP-1684](https://linear.app/demaai/issue/EXP-1684/give-each-signal-rule-its-own-files-so-rule-prs-stop-conflicting) · [merchant-health#98](https://github.com/demaai/merchant-health/pull/98)
+  ```
+
+  A single PR whose bullet adds something to the title keeps the usual
+  format.
 - **PR tag at the end** of each bullet: `[<repo>#<number>](<PR URL>)`.
   The description itself is plain text, not a link, and no raw URLs
   appear.
