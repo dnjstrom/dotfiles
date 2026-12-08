@@ -415,6 +415,8 @@ in
         dema-grafana-production.url = "https://mcp-grafana.internal.production.dema.ai/mcp";
         dema-kubernetes-staging.url = "https://mcp-kubernetes.internal.staging.dema.ai/mcp";
         dema-kubernetes-production.url = "https://mcp-kubernetes.internal.production.dema.ai/mcp";
+        # Read-only SQL on the production workflows database (agent chats).
+        dema-postgres-workflows-production.url = "https://mcp-postgres-workflows.internal.production.dema.ai/mcp";
         dema-logfire-staging.url = "https://mcp-logfire.internal.staging.dema.ai/mcp";
         dema-logfire-production.url = "https://mcp-logfire.internal.production.dema.ai/mcp";
         dema-prefect-staging.url = "https://mcp-prefect.internal.staging.dema.ai/mcp";
