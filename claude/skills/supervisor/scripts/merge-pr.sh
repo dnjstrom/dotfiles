@@ -65,10 +65,15 @@ fi
 
 # Pinning the head SHA keeps a push after the checks above from merging
 # unreviewed commits. merge_action=default uses the merge queue where the
-# base branch has one; merge_method only applies to direct merges.
+# base branch has one. The queue refuses a merge_method ("Custom merge params
+# are not supported"), so it's only sent for direct merges.
 head=$(jq -r .headRefOid <<<"${chain[-1]}")
+base=$(jq -r .baseRefName <<<"${chain[0]}")
+method=(-f merge_method=squash)
+gh api "repos/$repo/rules/branches/$base" --jq 'any(.[]; .type == "merge_queue")' |
+  grep -q true && method=()
 result=$(gh api -X PUT "repos/$repo/pulls/$top/merge-async" \
-  -f merge_method=squash -f merge_action=default -f sha="$head")
+  ${method[@]+"${method[@]}"} -f merge_action=default -f sha="$head")
 uuid=$(jq -r '.details.uuid // empty' <<<"$result")
 while [ "$(jq -r .status <<<"$result")" = pending ] && [ -n "$uuid" ]; do
   sleep 5
