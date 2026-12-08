@@ -87,8 +87,9 @@ moving parts, not a file-by-file list. 1–5 sentences or short bullets.>
 - No filler: no restating the title, no summary of every file touched,
   no list of commits, no generic testing boilerplate ("ran the tests"),
   no empty or "N/A" sections.
-- Neutral and impersonal: describe the change, not the author ("This
-  adds…", "Adds…", not "I added…").
+- Neutral and impersonal, per the `communication` skill: describe the
+  change, not the author ("This adds…", "Adds…", not "I added…"), and
+  mention no one.
 - Markdown that renders well on GitHub: `##` headings, `-` bullets,
   backticks for identifiers.
 - Keep any attribution footer that other instructions require, after

@@ -89,7 +89,8 @@ Rules:
   The description itself is plain text, not a link, and no raw URLs
   appear.
 - **Links use Markdown** (`[text](url)`), not Slack's `<url|text>`.
-- **No mentions** of reviewers or anyone else, and no extra lines: no
+- **No mentions** of reviewers or anyone else (see the `communication`
+  skill), and no extra lines: no
   "Background:" line, no notes on dependencies or merge order, no
   judgements about the PRs (e.g. "short and self-contained"), and no
   "reviews welcome".

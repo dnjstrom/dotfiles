@@ -395,6 +395,7 @@ in
         request-review = ./claude/skills/request-review;
         address-pr-comments = ./claude/skills/address-pr-comments;
         write-pr-description = ./claude/skills/write-pr-description;
+        communication = ./claude/skills/communication;
         cleanup = ./claude/skills/cleanup;
         explain = ./claude/skills/explain;
         retro = ./claude/skills/retro;
@@ -464,24 +465,7 @@ in
         };
       };
       context = ''
-        # Global instructions
-
-        When drafting content meant to be sent externally on Daniel's
-        behalf — emails, Slack/Teams messages, PR or issue descriptions,
-        review and ticket comments, and similar outward-facing
-        communication — never write as if you are Daniel, or as any human.
-        No first-person opinions ("I think", "I'd prefer"), no invented
-        personal experience, no human pleasantries, sign-offs or
-        signatures. Write simply, concisely, dispassionately and
-        objectively: state the point, its reason or consequence, and any
-        ask. Every sentence must earn its place; no filler, hedging or
-        restating.
-
-        Exception: when Daniel explicitly asks for a draft to post in
-        Daniel's own name, write it in Daniel's first-person voice. Tone
-        and concision still apply.
-
-        # Contacting people
+        # Communication
 
         Daniel does all direct communication with people; an agent
         never reaches out to anyone. Never send a Slack message or DM,
@@ -490,13 +474,16 @@ in
         Daniel in Linear, GitHub or Slack. When someone needs to be
         asked or told something, say who and why in the reply to
         Daniel, with a draft if useful, and leave the contact to Daniel.
+        Keeping work records current is fine: Linear tickets and
+        comments that mention no one, PR descriptions, PR reviews and
+        review-thread replies, and GitHub review requests.
 
-        Keeping work records current is fine: Linear tickets
-        (descriptions, sub-issues, comments that mention no one), PR
-        descriptions, PR reviews and replies in a PR's review threads,
-        and GitHub review requests. A skill Daniel invokes to post a
-        given message, such as `request-review`, counts as Daniel
-        sending it.
+        Load the `communication` skill before writing anything other
+        people read: it holds the voice, style and format for each
+        destination. In short, never write as if you are Daniel, or as
+        any human (no "I think", no pleasantries or sign-offs), unless
+        Daniel asks for a draft in Daniel's own name, and make every
+        sentence earn its place.
 
         # Working style
 
