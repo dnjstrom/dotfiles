@@ -56,8 +56,10 @@ ready before posting, in merge order:
   GitHub refuses the request (e.g. the team has no access to the
   repo), stop and report it. For a channel not in the table (e.g.
   #mission-forward-deployment, which has no GitHub team), add no team.
-- Add `demaai/foundation` as well on every `argocd-demaai-apps` and
-  `customer-message-scanner` PR, whatever the channel: Foundation owns
+- Add `demaai/foundation` as well on every `argocd-demaai-apps` PR,
+  whatever the channel: Foundation owns that repo.
+- Add `demaai/experience` as well on every `merchant-health` and
+  `customer-message-scanner` PR, whatever the channel: Experience owns
   those repos.
 
 ## Format
