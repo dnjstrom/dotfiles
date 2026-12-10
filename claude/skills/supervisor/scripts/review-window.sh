@@ -9,10 +9,10 @@
 #                    on the next --drain
 #   skip <url>: <reason>
 #
-# A PR is skipped when it's held, closed, a draft, Daniel's own, or being
-# reviewed in an open window, and (without --rereview) when Daniel already
-# reviewed it at its current head commit or a review was launched at that
-# commit. Holds live in $state_dir/holds, one per line: the PR URL, then the
+# A PR is skipped when it's held, closed, a draft, Daniel's own, an ADR
+# (Daniel always reviews those himself) or being reviewed in an open window,
+# and (without --rereview) when Daniel already reviewed it at its current head
+# commit or a review was launched at that commit. Holds live in $state_dir/holds, one per line: the PR URL, then the
 # condition for lifting it (e.g. "until Jungha asks for a review in Slack").
 # The supervisor adds and removes them.
 set -euo pipefail
@@ -56,7 +56,7 @@ for entry in "${urls[@]}"; do
     continue
   fi
 
-  if ! pr=$(gh pr view "$url" --json state,isDraft,author,headRefOid,reviews 2>/dev/null); then
+  if ! pr=$(gh pr view "$url" --json state,isDraft,author,title,files,headRefOid,reviews 2>/dev/null); then
     echo "skip $url: can't read the PR"
     continue
   fi
@@ -66,6 +66,9 @@ for entry in "${urls[@]}"; do
     | if .state != "OPEN" then "\(.state | ascii_downcase)"
     elif .isDraft then "draft"
     elif .author.login == $me then "own PR"
+    elif (.title | test("\\bADR\\b"; "i"))
+      or any(.files[]; .path | test("(^|/)adrs?/|(^|/)[^/]*\\bADR-[0-9]"; "i"))
+      then "ADR, Daniel reviews it himself"
     elif $mode != "rereview" and any(.reviews[]; .author.login == $me and .commit.oid == $head)
       then "already reviewed at head"
     else "" end' <<<"$pr")
