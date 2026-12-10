@@ -13,7 +13,7 @@ export const meta = {
 //   brief: string,      // the shared brief's facts (reviewers.md, *Shared brief*)
 //   intent: string,     // the PR intent, for refuters
 //   codeAt: string,     // where to read the code at the head SHA, for refuters
-//   reviewers: [{ key, section, agentType, extra? }],
+//   reviewers: [{ key, section, agentType, demmy?, extra? }],  // demmy: a domain reviewer's brief name
 //   ciBot: [{ repo, base, intent? }],  // one per reviewed repo; [] for none
 // }
 
@@ -54,8 +54,21 @@ const REFUTATION = {
 }
 
 const BRIEFS = `${args.skillDir}/reviewers.md`
+// What each reviewer checks lives in Demmy (reviewers.md, top). A domain reviewer names its brief in `demmy`.
+const DEMMY = {
+  'Diff-bug reviewer': 'diff_bugs',
+  'Context reviewer': 'context',
+  'Architecture reviewer': 'architecture',
+  'Security reviewer': 'security',
+  'Data and compatibility reviewer': 'data',
+  'Reliability reviewer': 'reliability',
+  'Design reviewer': 'ui',
+  Refuter: 'refuter',
+}
+const demmyBriefs = names =>
+  `First run \`git -C ~/Dema.ai/repositories/demmy fetch -q origin main\`, then read these briefs with \`git -C ~/Dema.ai/repositories/demmy show origin/main:src/demmy/review/briefs/<name>.md\`: ${names.map(n => `${n}.md`).join(', ')}.`
 
-const reviewerPrompt = r => `You're a reviewer in Daniel's review-pr skill. Read ${BRIEFS}: its "Shared brief", "Finding format" and "${r.section}" sections, and follow them. Return your findings in the structured output's findings field, in the finding format, instead of a json block.
+const reviewerPrompt = r => `You're a reviewer in Daniel's review-pr skill. ${demmyBriefs(['shared', 'untrusted', r.demmy || DEMMY[r.section]])} Then read ${BRIEFS}: its "Shared brief", "Finding format" and "${r.section}" sections; where they differ from the Demmy briefs, they win. Follow them. Return your findings in the structured output's findings field, in the finding format, instead of a json block.
 
 ${args.brief}${r.extra ? `\n\n${r.extra}` : ''}`
 
@@ -65,7 +78,7 @@ python3 ${args.skillDir}/scripts/ci_bot_review.py ${c.repo} ${c.base}${c.intent 
 
 Exit code 3 means the repo has no bot: return no findings, and say so in notes. Otherwise its reply ends in a json block of findings: map each to the finding format, with severity important → major and nit → minor, evidence confirmed, and rule null. Don't review the code yourself.`
 
-const refuterPrompt = f => `You're a refuter in Daniel's review-pr skill. Read the "Refuter" section of ${BRIEFS} and follow it.
+const refuterPrompt = f => `You're a refuter in Daniel's review-pr skill. ${demmyBriefs(['refuter', 'untrusted'])} Then read the "Refuter" section of ${BRIEFS}; where it differs, it wins. Follow them.
 
 PR intent: ${args.intent}
 Code: ${args.codeAt}
