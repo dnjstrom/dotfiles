@@ -24,6 +24,7 @@ Where this file and a Demmy brief differ, this file wins: Demmy's reviewers can'
 | Reliability reviewer | `reliability.md` |
 | Domain reviewer | `metrics.md`, `graphql.md` or `agent_prompts.md`, as triggered |
 | Design reviewer | `ui.md` |
+| Copy reviewer | `copy.md` |
 | Refuter | `refuter.md` |
 
 ## Contents
@@ -38,6 +39,7 @@ Where this file and a Demmy brief differ, this file wins: Demmy's reviewers can'
 - Reliability reviewer
 - Domain reviewer
 - Design reviewer
+- Copy reviewer
 - Refuter
 
 ## Shared brief
@@ -147,6 +149,11 @@ that draws it.
   sparse, cluttered or unbalanced. Anchor each polish finding in a better screen (the reference screen the intent
   names, otherwise the strongest neighbouring screen in the app) and in a screenshot of each. Rate them `minor` or
   `nit`, so they're reported as suggestions.
+
+## Copy reviewer
+
+`general-purpose`. Only when triggered (see SKILL.md step 2). With a running app, read the words where users meet
+them (the design reviewer's browser setup applies); otherwise from the code.
 
 ## Refuter
 

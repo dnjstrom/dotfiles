@@ -164,6 +164,9 @@ its area, not only when it clearly does.
   the caller passes them or the PR body has them. In PR mode, don't
   start a stack for it: without a running app it reviews the code and
   the PR's screenshots, and says so.
+- **Copy reviewer:** changes to words users read: labels, buttons,
+  headings, errors, empty states, notifications, emails or the messages
+  an agent shows them. Vibe-coded UIs often get these wrong.
 - **Reliability reviewer:** failure handling, retries and timeouts,
   background jobs and schedules, resource use that grows with data, or
   logging and alerting on a path customers depend on.

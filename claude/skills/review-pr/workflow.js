@@ -63,6 +63,7 @@ const DEMMY = {
   'Data and compatibility reviewer': 'data',
   'Reliability reviewer': 'reliability',
   'Design reviewer': 'ui',
+  'Copy reviewer': 'copy',
   Refuter: 'refuter',
 }
 const demmyBriefs = names =>
