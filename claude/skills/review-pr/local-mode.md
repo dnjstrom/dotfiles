@@ -63,8 +63,8 @@ on, the previous round's findings. In that case:
 - **Later rounds** review only the changes since the previous round,
   plus whether its blockers were resolved. Rerun only the reviewers that
   raised blockers, giving each its own earlier findings, and check the
-  rest of the new changes yourself against the core checklists in
-  [reviewers.md](reviewers.md). Run the
+  rest of the new changes yourself against the core briefs (see the top of
+  [reviewers.md](reviewers.md)). Run the
   full set again only if the changes since the previous round go beyond
   fixing its findings.
 - Skip the `explain` summary (step 2) and the offer to apply fixes at
