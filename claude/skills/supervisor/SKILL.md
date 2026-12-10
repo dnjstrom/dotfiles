@@ -193,6 +193,9 @@ message it refers to). Skip:
   and break-glass bots)
 - asks for something other than a review, such as approving a deploy
 - requests addressed by name to someone other than Daniel
+- ADRs (architecture decision records): Daniel always reviews those
+  himself, so `review-window.sh` skips them; tell him about the request
+  instead
 
 Collect the PR URLs (Slack shows them as `<url|text>`), then run
 `review-window.sh --drain <urls…>`, or `review-window.sh --drain` when
