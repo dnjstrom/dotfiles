@@ -60,7 +60,7 @@ ready before posting, in merge order:
 ## Format
 
 ```
-:pr-opened: **<Ticket title>** [<TICKET-ID>](<Linear issue URL>)
+:pr-opened: [<TICKET-ID>](<Linear issue URL>) **<Ticket title>**
 - <What the PR does> [<repo>#<number>](<PR URL>)
 - <What the PR does> [<repo>#<number>](<PR URL>)
 ```
@@ -68,7 +68,7 @@ ready before posting, in merge order:
 Example:
 
 ```
-:pr-opened: **Visible order types and statuses** [EXP-927](https://linear.app/demaai/issue/EXP-927/visible-order-types-and-statuses)
+:pr-opened: [EXP-927](https://linear.app/demaai/issue/EXP-927/visible-order-types-and-statuses) **Visible order types and statuses**
 - Lets admins change which order types and statuses count in their reports [dema-api#1515](https://github.com/demaai/dema-api/pull/1515)
 - Shows the setting on a new read-only Settings page [dema-app#2244](https://github.com/demaai/dema-app/pull/2244)
 - Counts orders by type and status, including orders the setting hides [statistics-api#1535](https://github.com/demaai/statistics-api/pull/1535)
@@ -76,20 +76,24 @@ Example:
 
 Rules:
 
-- **First line:** `:pr-opened:`, then the ticket title in bold with
-  double asterisks (`**…**`): `slack_send_message` takes standard
-  Markdown, where single asterisks are italic. Only the title is bold. The
-  ticket ID follows as a Markdown link, with no parentheses or colon.
+- **First line:** `:pr-opened:`, then the ticket ID as a Markdown link,
+  then the ticket title in bold with double asterisks (`**…**`):
+  `slack_send_message` takes standard Markdown, where single asterisks
+  are italic. Only the title is bold. No parentheses or colon around the
+  ID.
 - **One bullet per PR** (`-`, an unordered list), with no leading repo
   name. Each bullet says in plain words what the PR does for its users,
   starting with a capitalised verb ("Lets…", "Shows…", "Counts…"). Keep
   it to one short clause, with no implementation detail (no field,
   scope or function names).
+- **A single PR's bullet** adds something to the title rather than
+  restating it: say what the PR changes, not the ticket's goal again.
 - **PR tag at the end** of each bullet: `[<repo>#<number>](<PR URL>)`.
   The description itself is plain text, not a link, and no raw URLs
   appear.
 - **Links use Markdown** (`[text](url)`), not Slack's `<url|text>`.
-- **No mentions** of reviewers or anyone else, and no extra lines: no
+- **No mentions** of reviewers or anyone else (see the `communication`
+  skill), and no extra lines: no
   "Background:" line, no notes on dependencies or merge order, no
   judgements about the PRs (e.g. "short and self-contained"), and no
   "reviews welcome".

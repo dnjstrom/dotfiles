@@ -41,7 +41,9 @@ checks (`nix flake check`).
   - `alacritty/` — `alacritty.toml`, deployed as
     `~/.config/alacritty/alacritty.toml`, and `play-alert-sound.c`, its bell
     command, built as a flake package and deployed next to it.
-  - `claude/` — `agents/*.md` and `skills/<name>/` (including `ship`, `ff`
+  - `claude/` — `agents/*.md` and `skills/<name>/` (including
+    `communication` (voice, contact rules and per-destination format
+    for anything others read, preloaded by the `admin` agent), `ship`, `ff`
     (opens the PRs a session created in Firefox), `overnight` (starts
     unattended `/ship` runs, one tmux window per ticket), and
     `supervisor`, the session started by zshrc's `supervisor` function to

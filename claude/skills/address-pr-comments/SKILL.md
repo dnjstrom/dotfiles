@@ -232,7 +232,7 @@ Replies:
   - `Same fix as <sha>: …`
   - `Left as is: <reason grounded in the code or a repo rule>`
   - `Moved to <ticket>: <scope>`
-- Professional, neutral voice: no first person, no thanks or
+- Voice per the `communication` skill: no first person, no thanks or
   pleasantries ("Thanks", "Good catch", "You're right"), no restating
   the comment.
 - A reply to a review body or a top-level comment is a new PR comment,
@@ -276,8 +276,9 @@ thread, or push), then run it again. A rerun posts only what's missing.
 - Watch CI with `gh pr checks --watch`. If a check fails because of the
   fixes, fix it, rerun the tests, push (the approval covers fixes for
   CI), and report what changed.
-- If the fixes changed behaviour the PR description states, have `admin`
-  draft the smallest correction, and post it only once Daniel approves.
+- If the fixes changed behaviour the PR description or its Linear
+  ticket states, have `admin` draft the smallest correction, and post
+  it only once Daniel approves.
 - If the PR isn't a draft, re-request review from every human reviewer
   whose comments were addressed (`gh pr edit --add-reviewer <login>`),
   whether their review requested changes or only commented. Skip bots,

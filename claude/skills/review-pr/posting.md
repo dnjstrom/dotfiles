@@ -6,8 +6,9 @@ Read from `SKILL.md` step 4. Never used for a self-review.
 
 All feedback goes in inline comments. The review body stays empty.
 
-- **Voice:** professional, concise and neutral. Don't write as if you
-  are Daniel: no "I think" and no personal opinions.
+- **Voice:** per the `communication` skill — professional, concise and
+  neutral. Don't write as if you are Daniel: no "I think" and no
+  personal opinions, and no @-mentions.
 - **Content:** lead with the problem and its concrete consequence. When
   appropriate, finish with a short `Suggestion:`.
 - **Length follows the ask:** a contained fix gets a sentence or two plus

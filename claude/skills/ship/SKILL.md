@@ -228,12 +228,14 @@ listed in steps 6 and 8 and in *Review loops*.
      attempts.
 9. **Checkpoint: draft PRs** — the second checkpoint, once every PR is
    pushed and its CI is green (or the failure is recorded). Invoke
-   `admin` only if the work left something that must not get lost: a
-   known bug or risk left in place, a dropped requirement, a step after
-   shipping, a deferral Daniel agreed to, or news someone else has to
-   act on. Pass just those; unapplied suggestions and ideas stay in this
-   message, not in tickets. Otherwise skip it and say there's nothing
-   for Linear. Run the `explain` skill on the ticket
+   `admin` with the ticket (and sub-issues), the PR URLs, the
+   deviations and Decisions taken from the State section, and anything
+   the work left that must not get lost: a known bug or risk left in
+   place, a dropped requirement, a step after shipping, a deferral
+   Daniel agreed to, or news someone else has to act on. It checks the
+   ticket descriptions for drift against those and drafts only what
+   clears its bar. Unapplied suggestions and ideas stay in this
+   message, not in tickets. Run the `explain` skill on the ticket
    (or the PR URLs when there's no ticket). Then present, in one message:
    - each PR's URL and CI status
    - for a UI change, the design option picked in step 6 (or why there
