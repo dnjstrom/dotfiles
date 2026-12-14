@@ -1,6 +1,6 @@
 ---
 name: supervisor
-description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them and react `comment` or `approved` on their Slack review requests as reviews come in, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience or to Daniel on GitHub, and re-review PRs Daniel reviewed when their authors ask for it again, and on start resume the windows and sessions a restart or crash closed. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
+description: Supervise Daniel's other Claude Code sessions from a dedicated tmux window — answer their routine questions, flag sessions that look hung or wait on Daniel, report changes on Daniel's PRs to the sessions that own them and react `comment` or `approved` on their Slack review requests as reviews come in, start unattended `/review-pr` windows for review requests in #mission-experience-internal and #mission-experience or to Daniel on GitHub, and re-review PRs Daniel reviewed when their authors ask for it again, land Daniel's PRs once he marks them ready (comments addressed, conflicts resolved, merged once approved and reviewed by the Claude review bot, deployed, asking first when a deploy ships others' code), and on start resume the windows and sessions a restart or crash closed. `/supervisor` starts it on a schedule; `/supervisor tick` runs one pass.
 argument-hint: [tick]
 disable-model-invocation: true
 ---
@@ -107,7 +107,7 @@ event needed nothing.
 ## Requests from other sessions
 
 A session may ask you, by `SendMessage`, to do something for it: merge,
-deploy, start a session. Step 3's merge and deploy checks apply (a relayed
+deploy, start a session. Step 3's landing checks and deploy rules apply (a relayed
 go-ahead isn't Daniel's). The requester can't tell from your idle
 notices when you're done: you end a turn on every watcher event, and
 your waits (CI, merge queue, image build, deploy) run in background
@@ -159,7 +159,9 @@ to them.
    Never answer, and leave for Daniel instead:
    - product or design trade-offs, and scope changes
    - anything outward-facing or hard to undo: posting to Slack,
-     Linear or GitHub, merging, marking a PR ready, deploys,
+     Linear or GitHub, marking a PR ready, merges and deploys beyond
+     step 3's landing rules (a merge that passes its checks, or a deploy
+     of only Daniel's commits, is routine: answer yes),
      deleting data or branches, force pushes
    - anything about permissions, credentials or secrets, or that
      its permission settings blocked (asking a peer to do it would
@@ -229,18 +231,36 @@ Daniel's PRs means his PRs in the `demaai` org only. Leave his personal
 repos (`dnjstrom/*`) out of everything here, including ad-hoc PR
 listings (`gh search prs --owner demaai`).
 
+A draft is Daniel's own work in progress: pass its news on, nothing
+more. Once he marks a PR ready, landing it is yours: getting its
+comments addressed, keeping it free of conflicts, merging it once it's
+approved, and deploying it. Daniel doesn't need to approve merges, or
+deploys that ship only his own code.
+
 The watcher runs `prs.sh` every 90 seconds and passes on each change as
 a `pr` event; the tick doesn't run it, since each run consumes the
-changes it prints. For a new review, new unresolved threads or new comments,
-find the session that opened the PR (its `prs` in step 1). If it's
-idle, tell it with `SendMessage` and ask it to address them with the
-`address-pr-comments` skill (which shows contentious replies to Daniel
-before posting). Pass approvals, failed CI and merges to that session
-too, so its pane shows where the PR stands. On a merge, also ask it to
-watch, with `Monitor`, for the production deploy that includes the
-merge commit, then tell Daniel in its pane when it's live. With no
-owning session, report under "Needs you" that nobody watches the
-deploy. Report all of these in the digest as well.
+changes it prints (`prs.sh --all` lists the current state without
+consuming anything). Find the PR's owning session: the one that opened
+it (its `prs` in step 1), or else the session in a window named
+`pr <repo>#<n>`. Pass every change to it with `SendMessage` (reviews,
+comments, approvals, failed CI, conflicts, merges), so its pane shows
+where the PR stands, and report them in the digest as well.
+
+- **New review, unresolved threads or comments** on a ready PR: ask
+  the owning session, when idle, to address them with the
+  `address-pr-comments` skill (which shows contentious replies to
+  Daniel before posting). With no owning session, start one with
+  `bash ~/.claude/skills/supervisor/scripts/pr-window.sh <url>`: it
+  opens a `pr <repo>#<n>` window running `/address-pr-comments <url>`,
+  and that session owns the PR from then on.
+- **`conflicting with base`** on a ready PR: run the `update-prs` skill
+  with the PR's URL; the conflict has to be resolved before it can
+  merge, approved or not. Don't update a `behind base` PR on your own:
+  no demaai repo requires branches to be up to date to merge, and an
+  update costs a CI run and, on a PR into `main`, its approval.
+- **`ready to merge`**: land it (below).
+- **`now merged`**: when you didn't start the merge, ask the owning
+  session to deploy it as below, or do it yourself when there's none.
 
 When a change reviews the PR or merges it (`review: COMMENTED by …`,
 `review: CHANGES_REQUESTED by …`, `review: APPROVED by …`, `decision
@@ -249,36 +269,45 @@ approved`, `now merged`), mark its Slack review request yourself as
 reviewer didn't, and list it under "Done for you". A bot's review, such
 as the CI review bot's, doesn't count.
 
-Don't update a `behind base` PR on your own: no demaai repo requires
-branches to be up to date to merge, and an update costs a CI run and,
-on a PR into `main`, its approval. For `conflicting with base`, run
-the `update-prs` skill with the PR's URL: the conflict has to be
-resolved before it can merge, approved or not. When Daniel asks to
-bring his PRs up to date or make them conflict free, run `update-prs`
-(with the URLs he names, or none for all his PRs): it also updates
-`behind base` PRs, except approved ones into `main`, and hands each PR
-to its idle owning session. Its owners' replies arrive as messages;
-put them in the digest, and print the skill's PR table for Daniel once
-the last one is in.
+When Daniel asks to bring his PRs up to date or make them conflict
+free, run `update-prs` (with the URLs he names, or none for all his
+PRs): it also updates `behind base` PRs, except approved ones into
+`main`, and hands each PR to its idle owning session. Its owners'
+replies arrive as messages; put them in the digest, and print the
+skill's PR table for Daniel once the last one is in.
 
-When Daniel asks you to merge or deploy ("merge what's done", "go
-ahead and deploy if appropriate"), hand each PR to the session that
-owns it: it knows the PR's rollout and post-merge checks, and watches
-its own deploy. Send it Daniel's words with their time, the checks
-below and the merge script's usage, and ask it to merge, deploy and
-report in its pane. Say that a permission check that blocks a merge or
-deploy is left for Daniel in that pane, never passed to another
-session. Point out order between sessions: PRs that conflict
-(the second one updates once, after the first lands, and asks for
-re-approval), and deploys of the same repo that one run can carry.
-Do it yourself in this session only for a PR with no owning session,
-or a GitHub stack whose PRs belong to several sessions (one merge
-from the top, then tell each session what landed). Per PR, check
-GitHub counts it as approved (`reviewDecision`; in a stack an approval
-outlasts pushes that address the reviewer's comments), CI is green, it
-isn't in `$STATE/holds`, its merge or deploy order (PR body's Rollout)
-is met and no deploy of that repo is already running. Then merge it,
-without updating the branch (which would dismiss the approval), with
+#### Landing a PR
+
+`ready to merge` means the PR is out of draft, approved, green, has no
+unresolved threads or conflict, and, in repos that run the Claude
+review bot, the bot has reviewed its head commit. An approval from
+`demmy-approver` or a person often comes before the bot has posted;
+never merge before the bot's review of the head, and treat its
+findings like any reviewer's. The same applies when Daniel asks you
+to merge ("merge what's done") or a session asks you to.
+
+Hand the PR to its owning session: it knows the PR's rollout and
+post-merge checks, and watches its own deploy. Send it the checks and
+the deploy rules below and the merge script's usage, and ask it to
+merge, deploy and report in its pane. Say that a permission check that
+blocks a merge or deploy is left for Daniel in that pane, never passed
+to another session. Point out order between sessions: PRs that
+conflict (the second one updates once, after the first lands, and
+asks for re-approval), and deploys of the same repo that one run can
+carry. Do it yourself in this session only for a PR with no owning
+session, or a GitHub stack whose PRs belong to several sessions (one
+merge from the top, then tell each session what landed).
+
+Per PR, check GitHub counts it as approved (`reviewDecision`; in a
+stack an approval outlasts pushes that address the reviewer's
+comments), CI is green, the Claude review bot reviewed its head (a
+`claude[bot]` review whose commit is the head, where the repo has
+`.github/workflows/claude-code-review.yml` or `.yaml`), it isn't in
+`$STATE/holds`, and its merge order (PR body's Rollout) is met, with
+any pre-merge steps done. Rollout steps that need Daniel (a decision,
+production access, a manual check he has to make) go under "Needs
+you" instead. Then merge it, without updating the branch (which would
+dismiss the approval), with
 `bash ~/.claude/skills/supervisor/scripts/merge-pr.sh <url>`. It uses
 GitHub's asynchronous merge API, the only one that merges a PR in a
 GitHub stack (`gh pr merge` refuses those): it adds the PR to the
@@ -295,12 +324,27 @@ merge GitHub rebases the rest of the stack onto `main` and
 force-pushes it as Daniel, which dismisses the new bottom PR's
 approval. On `failed`, check the base branch's log before retrying: a
 failed stack merge can leave the commits on the base branch with the
-upper PRs still open. For a deploy, also check it ships nothing
-unfinished from others. Report anything that fails a check under
-"Needs you". When you merged it yourself, tell the owning session what landed, so it runs its
-post-merge checks and updates its notes task; after a partial stack
-merge, also that GitHub rewrote the remaining branches, so its local
-ones need resetting to the remote.
+upper PRs still open.
+
+Then deploy, the way the repo deploys to production (see the
+`dema-production-deploys` kb note in `~/notes/kb`): most repos by
+dispatching their deploy workflow for `main` with the production
+environment, dema-app by publishing its draft release. Before it,
+list what the deploy ships: the commits on `main` since the last
+production deploy, up to the merge commit. Deploy straight away when
+all of them are Daniel's, nothing ships unfinished work (another PR's
+Rollout waiting on a later step), the Rollout's deploy order is met,
+no deploy of that repo is running, and it's Daniel's hours (weekdays
+07–17), so he's around if it breaks. When it would ship someone
+else's commits, bots' included, ask Daniel first: under "Needs you",
+the repo, the merge commit and each other commit's author and PR, and
+deploy once he says yes. Afterwards run the Rollout's post-deploy
+checks and report the outcome with the run's URL.
+
+When you merged or deployed it yourself, tell the owning session what
+landed, so it runs its post-merge checks and updates its notes task;
+after a partial stack merge, also that GitHub rewrote the remaining
+branches, so its local ones need resetting to the remote.
 
 ### 4. Digest
 

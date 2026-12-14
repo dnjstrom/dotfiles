@@ -2,9 +2,11 @@
 # Merges a PR through GitHub's asynchronous merge API, the only one that can
 # merge a PR in a GitHub stack. For a stacked PR it merges every open PR
 # below it too, in one go, so it refuses unless each of them is approved,
-# not a draft and not failing CI. Usage:
+# not a draft, green and, in repos that run the Claude review bot, reviewed
+# by it at its head commit (an approval can come before the bot's findings).
+# Usage:
 #   merge-pr.sh [--dry-run] <PR URL>
-# Prints one line per PR, bottom first (`#<n> <decision> ci=<state> ...`),
+# Prints one line per PR, bottom first (`#<n> <decision> ci=<state> bot=<…> ...`),
 # then the merge's outcome: merged, enqueued (the base branch has a merge
 # queue) or failed, with GitHub's message. Exits 1 when it refuses or the
 # merge fails.
@@ -28,6 +30,19 @@ pr_json() {
 }
 
 stack_base=$(gh api "repos/$repo/pulls/$top" --jq '.stack.base.ref // ""')
+# Repos that run the Claude review bot call it from this workflow.
+has_bot=false
+for ext in yml yaml; do
+  gh api "repos/$repo/contents/.github/workflows/claude-code-review.$ext" --silent 2>/dev/null &&
+    has_bot=true
+done
+
+# The bot's latest review of the PR's head commit, if any.
+bot_review() {
+  gh api "repos/$repo/pulls/$1/reviews" --paginate \
+    --jq "[.[] | select(.user.login == \"claude[bot]\" and .commit_id == \"$2\")] | length > 0" |
+    jq -s 'any'
+}
 
 # Walk down the base chain to the stack's base branch, collecting the open
 # PRs that merge along with the top one.
@@ -35,6 +50,9 @@ chain=()
 n=$top
 while :; do
   pr=$(pr_json "$n")
+  bot=true
+  [ "$has_bot" = false ] || bot=$(bot_review "$n" "$(jq -r .headRefOid <<<"$pr")")
+  pr=$(jq -c --argjson bot "$bot" '. + {botReviewed: $bot}' <<<"$pr")
   chain=("$pr" "${chain[@]}")
   base=$(jq -r .baseRefName <<<"$pr")
   [ -z "$stack_base" ] || [ "$base" = "$stack_base" ] && break
@@ -52,13 +70,14 @@ refuse=
 for pr in "${chain[@]}"; do
   jq -r "$ci"'
     "#\(.number) \(.reviewDecision // "" | if . == "" then "no_decision" else ascii_downcase end) ci=\(ci)"
+    + " bot=\(if .botReviewed then "reviewed" else "pending" end)"
     + (if .isDraft then " draft" else "" end)
     + (if .state != "OPEN" then " \(.state | ascii_downcase)" else "" end)' <<<"$pr"
   jq -e "$ci"'.state == "OPEN" and (.isDraft | not) and .reviewDecision == "APPROVED"
-    and ci == "green"' <<<"$pr" >/dev/null || refuse=1
+    and ci == "green" and .botReviewed' <<<"$pr" >/dev/null || refuse=1
 done
 if [ -n "$refuse" ]; then
-  echo "refuse: every PR above needs to be open, ready, approved and green"
+  echo "refuse: every PR above needs to be open, ready, approved, green and reviewed by the Claude review bot at its head"
   exit 1
 fi
 [ -n "$dry_run" ] && { echo "dry run: would merge"; exit 0; }
