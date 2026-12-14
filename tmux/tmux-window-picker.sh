@@ -21,7 +21,7 @@ windows=$(tmux list-windows -a -F "#{@claude-state}	#{session_name}	#{window_ind
       g = (state in glyph) ? "\033[" color[state] "m" glyph[state] "\033[0m" : " "
       # Index within each session for a stable order inside a rank.
       printf "%d\t%s\t%05d\t%s\t%s\t%s %-24s\t\033[90m%s\033[0m\n", \
-        r, $2, $3, $4, $2, g, $3 ":" $5, $6
+        r, $2, $3, $4, $2, g, $3 ": " $5, $6
     }' |
   sort -t "$(printf '\t')" -k1,1n -k2,2 -k3,3n | cut -f 4-)
 
