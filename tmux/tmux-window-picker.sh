@@ -2,21 +2,22 @@
 # those that need Daniel first, each with its Claude session's state and note
 # (claude/agent-state-hook.sh) and a preview of its active pane.
 
-# Rank, glyph and color (ANSI) per @claude-state; windows without Claude
-# come last.
+# Rank, glyph and color (ANSI) per @claude-state. Windows without Claude
+# come after the Claude ones, and sessions still working come last: they
+# need nothing until their turn ends.
 windows=$(tmux list-windows -a -F "#{@claude-state}	#{session_name}	#{window_index}	#{window_id}	#{window_name}	#{@claude-note}" |
   awk -F '\t' '
     BEGIN {
       rank["needs"] = 1;    glyph["needs"] = "●";    color["needs"] = "33"
       rank["asking"] = 1;   glyph["asking"] = "●";   color["asking"] = "33"
       rank["finished"] = 2; glyph["finished"] = "●"; color["finished"] = "32"
-      rank["working"] = 3;  glyph["working"] = "◐";  color["working"] = "34"
-      rank["waiting"] = 4;  glyph["waiting"] = "◌";  color["waiting"] = "90"
-      rank["idle"] = 5;     glyph["idle"] = "○";     color["idle"] = "90"
+      rank["waiting"] = 3;  glyph["waiting"] = "◌";  color["waiting"] = "90"
+      rank["idle"] = 4;     glyph["idle"] = "○";     color["idle"] = "90"
+      rank["working"] = 6;  glyph["working"] = "◐";  color["working"] = "34"
     }
     {
       state = $1
-      r = (state in rank) ? rank[state] : 6
+      r = (state in rank) ? rank[state] : 5
       g = (state in glyph) ? "\033[" color[state] "m" glyph[state] "\033[0m" : " "
       # Index within each session for a stable order inside a rank.
       printf "%d\t%s\t%05d\t%s\t%s\t%s %-24s\t\033[90m%s\033[0m\n", \
