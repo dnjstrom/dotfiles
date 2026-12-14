@@ -48,7 +48,9 @@ checks (`nix flake check`).
     unattended `/ship` runs, one tmux window per ticket), `update-prs`
     (brings Daniel's PRs up to date with their base; its
     `update-branch.md` is the one branch-update procedure that
-    `address-pr-comments`, `request-review` and `ship` point to), and
+    `address-pr-comments`, `request-review` and `ship` point to),
+    `request-review` (its `mark-ready.sh` is how it marks PRs ready
+    without the prompt `permissions.ask` puts on `gh pr ready`), and
     `supervisor`, the session started by zshrc's `supervisor` function to
     supervise the others; these run their `scripts/` in place from
     `~/.claude/skills/<name>/`; `review-pr` and `retro`, whose

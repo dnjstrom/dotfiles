@@ -2,6 +2,7 @@
 name: request-review
 description: Mark one or more draft PRs for a Linear ticket ready (up to date with their base, CI green; the GitHub team that owns the destination mission-* channel added as reviewer) and draft a Slack message that requests reviews on them, in the format used in #mission-experience-internal, and post it to that channel straight away, without asking for approval. Use when asked to request reviews, announce PRs for review, or write a review-request Slack message.
 argument-hint: [Linear ticket ID] [PR URLs…]
+allowed-tools: Bash(bash ~/.claude/skills/request-review/scripts/mark-ready.sh:*)
 ---
 
 Request reviews for: $ARGUMENTS
@@ -37,7 +38,11 @@ ready before posting, in merge order:
 - Wait for CI with `gh pr checks --watch`. Fix a failure the merge
   caused and push; rerun an unrelated one once. Don't post while a PR
   is red: report which check fails instead.
-- Mark it ready with `gh pr ready` if it's a draft.
+- Mark it ready with
+  `bash ~/.claude/skills/request-review/scripts/mark-ready.sh <PR URL>`,
+  which skips a PR that isn't a draft. Run it exactly so, not
+  `gh pr ready`: the permission rules ask before every `gh pr ready`,
+  and this skill is allowed to run the script without asking.
 - Add the GitHub team that owns the destination channel as a reviewer
   on every PR, unless it's already in the PR's `reviewRequests`:
 

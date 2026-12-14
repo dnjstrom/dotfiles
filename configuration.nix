@@ -657,6 +657,9 @@ in
         # Plain pushes and draft PRs run unattended (/ship pushes once the
         # plan is approved); only history rewrites and marking a PR ready,
         # which is Daniel's call, still prompt in every permission mode.
+        # /request-review is that call, so it marks PRs ready through its
+        # own script (claude/skills/request-review/scripts/mark-ready.sh),
+        # which its allowed-tools lets through without a prompt.
         # So does applying this config (AGENTS.md): Daniel reviews the diff
         # first, and Homebrew's zap cleanup can't be rolled back. Imperative
         # installs prompt too: tools belong in this config.
