@@ -577,6 +577,19 @@ in
         When a push dismisses an approval, re-request review on GitHub
         (`gh pr edit --add-reviewer <login>`); don't post in Slack.
 
+        Once Daniel marks a PR ready, landing it needs no further
+        go-ahead from him: address its comments, keep it free of
+        conflicts, merge it once it's approved, green and has no
+        unresolved threads, and deploy it. Wait for the Claude review
+        bot (`claude[bot]`) to review the head commit first, even
+        when `demmy-approver` or a person approved earlier. Merge
+        with `bash ~/.claude/skills/supervisor/scripts/merge-pr.sh
+        <url>`, which checks approval, CI and the bot's review. Deploy
+        without asking when everything the deploy ships is Daniel's;
+        when it would also ship someone else's commits, bots'
+        included, ask Daniel first, listing them. The `supervisor`
+        skill's "Landing a PR" has the full checks.
+
         # Machine and Claude setup
 
         `~/dotfiles` (nix-darwin and home-manager; see its AGENTS.md)
@@ -647,10 +660,14 @@ in
         # These two scripts come from this repo (home.file above), so only an
         # apply changes what runs; any other workflow still asks.
         # /ff opens PRs in Firefox for review; opening a tab needs no prompt.
+        # Daniel's ready PRs merge without his go-ahead (Pull requests,
+        # above); the merge script refuses unless every PR it merges is
+        # approved, ready, green and reviewed by the Claude review bot.
         permissions.allow = [
           "Workflow(review-pr)"
           "Workflow(retro)"
           "Bash(open -a Firefox:*)"
+          "Bash(bash ~/.claude/skills/supervisor/scripts/merge-pr.sh:*)"
         ];
         # The notes vault (see context above) is edited from any project.
         permissions.additionalDirectories = [ "/Users/daniel/notes" ];
