@@ -402,6 +402,7 @@ in
         supervisor = ./claude/skills/supervisor;
         ff = ./claude/skills/ff;
         overnight = ./claude/skills/overnight;
+        update-prs = ./claude/skills/update-prs;
       };
       # Loaded through the module's plugin, so tools are named
       # mcp__plugin_claude-code-home-manager_<server>__<tool>. OAuth tokens

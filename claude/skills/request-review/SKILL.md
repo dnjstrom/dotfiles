@@ -22,11 +22,11 @@ Daniel names another channel.
 Asking for this skill is Daniel's sign-off on the drafts, so get each PR
 ready before posting, in merge order:
 
-- Bring it up to date: `git fetch`, merge `origin/<base>` (merge, not
-  rebase; for a stacked PR, its parent branch), and push if that added
-  commits. Stop and report on a conflict that needs a judgement call.
-  This is the last update before review: once a PR into `main` is
-  approved, any push to it dismisses the approval.
+- Bring it up to date as steps 1–5 of
+  `~/.claude/skills/update-prs/update-branch.md` describe, pushing
+  only if that added commits. Stop and report on a conflict that needs
+  a judgement call. This is the last update before review: once a PR
+  into `main` is approved, any push to it dismisses the approval.
 - First recheck what `/ship` step 8 checks when it opens a PR: if a PR
   into `main` now changes the same files as another of Daniel's open
   PRs in the repo (one opened since, say), build it on that PR's stack

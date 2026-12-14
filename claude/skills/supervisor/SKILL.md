@@ -241,16 +241,17 @@ approved`, `now merged`), mark its Slack review request yourself as
 reviewer didn't, and list it under "Done for you". A bot's review, such
 as the CI review bot's, doesn't count.
 
-Leave a `behind base` PR alone: no demaai repo requires branches to be
-up to date to merge, and an update costs a CI run and, on a PR into
-`main`, its approval. For `conflicting with base`, unless the PR is
-approved (updating it dismisses the approval; report it instead), ask
-the idle owning session to bring the branch up to date as
-`address-pr-comments` step 5 does, run the checks and push. In a GitHub
-stack that's the bottom PR, then each PR above it merging the one below
-(step 8 there); only the bottom PR's approval is at stake, as pushes to
-a PR whose base isn't `main` keep its approval. With no owning session,
-report it under "Needs you".
+Don't update a `behind base` PR on your own: no demaai repo requires
+branches to be up to date to merge, and an update costs a CI run and,
+on a PR into `main`, its approval. For `conflicting with base`, run
+the `update-prs` skill with the PR's URL: the conflict has to be
+resolved before it can merge, approved or not. When Daniel asks to
+bring his PRs up to date or make them conflict free, run `update-prs`
+(with the URLs he names, or none for all his PRs): it also updates
+`behind base` PRs, except approved ones into `main`, and hands each PR
+to its idle owning session. Its owners' replies arrive as messages;
+put them in the digest, and print the skill's PR table for Daniel once
+the last one is in.
 
 When Daniel asks you to merge or deploy ("merge what's done", "go
 ahead and deploy if appropriate"), hand each PR to the session that

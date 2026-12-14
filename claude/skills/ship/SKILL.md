@@ -217,8 +217,8 @@ listed in steps 6 and 8 and in *Review loops*.
      top PR, everything below it in one go, and a fix to a PR above the
      bottom one keeps its approval.
    - After any later push to a PR with PRs above it in a stack, other
-     tickets' included, carry it up as `address-pr-comments` step 8
-     describes.
+     tickets' included, carry it up as step 5 of
+     `~/.claude/skills/update-prs/update-branch.md` describes.
    - Watch CI with `gh pr checks --watch`. If a check fails because of
      the change, fix it, rerun the automated criteria, push again, and,
      if the fix changes what the PR does, update its body with

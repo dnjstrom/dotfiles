@@ -45,9 +45,12 @@ checks (`nix flake check`).
     `communication` (voice, contact rules and per-destination format
     for anything others read, preloaded by the `admin` agent), `ship`, `ff`
     (opens the PRs a session created in Firefox), `overnight` (starts
-    unattended `/ship` runs, one tmux window per ticket), and
+    unattended `/ship` runs, one tmux window per ticket), `update-prs`
+    (brings Daniel's PRs up to date with their base; its
+    `update-branch.md` is the one branch-update procedure that
+    `address-pr-comments`, `request-review` and `ship` point to), and
     `supervisor`, the session started by zshrc's `supervisor` function to
-    supervise the others; both run their `scripts/` in place from
+    supervise the others; these run their `scripts/` in place from
     `~/.claude/skills/<name>/`; `review-pr` and `retro`, whose
     parallel steps run as Workflow scripts, `workflow.js`, deployed to
     `~/.claude/workflows/` via `home.file` and run by name),
