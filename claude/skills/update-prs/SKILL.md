@@ -1,6 +1,6 @@
 ---
 name: update-prs
-description: Bring Daniel's open PRs in the demaai org (or the PR URLs given) up to date with their base and free of conflicts — merge the base in (never rebase or force-push), resolve conflicts, run the repo's checks, push, carry updates up GitHub stacks and watch CI — while leaving approved PRs that are only behind alone, since a push dismisses their approval. Hands each PR to the Claude session that opened it when that session is still running. Ends with a table of every PR's review state, outcome and CI. Use when asked to update PRs, bring them up to date with main, sync them with their base, or make them conflict free.
+description: Bring Daniel's open PRs in the demaai org (or the PR URLs given) up to date with their base and free of conflicts — merge the base in (never rebase or force-push), resolve conflicts, run the repo's checks, push, carry updates up GitHub stacks and watch CI — while leaving approved PRs that are only behind alone, since a push dismisses their approval. Hands each PR to the Claude session that opened it when that session is still running. Ends with a table of every PR's session, review status and what Daniel can do next. Use when asked to update PRs, bring them up to date with main, sync them with their base, or make them conflict free.
 argument-hint: [PR URLs…]
 ---
 
@@ -22,7 +22,8 @@ It prints one JSON line per PR, stacked PRs bottom first: `base`,
 `behindBy` (base commits the branch lacks), `stack` (`id`, `position`,
 `size`, or null), `sync` (`conflicting`, `behind` or `up to date`) and
 `approvalAtStake`: approved and into the default branch, so a push
-dismisses the approval. Report a PR given as an argument that isn't
+dismisses the approval. For the report it also gives `status`, `ci`,
+`requested` (people), `requestedTeams` and `unresolvedThreads`. Report a PR given as an argument that isn't
 open, and drop it.
 
 ## 2. Decide what to update
@@ -101,31 +102,38 @@ unpushed. Keep a checkout that already existed.
 
 ## 4. Report
 
-End with a table that gets Daniel up to speed at a glance: one row per
-PR, in `status.sh` order, stacked PRs grouped together.
+Once every unit you did yourself has finished, run `status.sh` again
+for the PRs' current state, and end with a table that gets Daniel up
+to speed at a glance: one row per PR, in `status.sh` order, so stacked
+PRs sit together.
 
-| PR | Title | Review | Outcome | CI | Notes |
-| --- | --- | --- | --- | --- | --- |
+| PR | Session | Status | Next |
+| --- | --- | --- | --- |
+| [merchant-health#121 Dismiss a churn signal](https://github.com/demaai/merchant-health/pull/121) | EXP-1767 | open | — |
 
-- **PR:** its full URL.
-- **Title:** shortened to a few words.
-- **Review:** draft, review required, changes requested or approved;
-  for a stacked PR, its position too (`stack 2/4`).
-- **Outcome:** one of
-  - `updated`: merged `<base>`
-  - `handed to <session>`: until its reply comes, then the reply's
-    outcome
-  - `skipped, approved`: with how many commits behind
-  - `up to date`
-  - `failed`: why, in a few words (a conflict that needs Daniel, a
-    check that also fails on the base, a refused push)
-- **CI:** green, red (the failing check's URL in Notes) or running.
-- **Notes:** conflicts resolved (which files), reviewers re-requested,
-  anything Daniel needs to do. Empty when there's nothing.
+- **PR:** `[<repo>#<n> <title>](<url>)`, the title shortened to a few
+  words.
+- **Session:** the tmux window of the session that owns the PR
+  (`window` in `sessions.sh`), so Daniel can find its conversation;
+  `—` when no live session owns it.
+- **Status:** the `status` field: `draft`, `open` (ready, with no
+  request to a person pending), `review requested` (from a person by
+  name), `re-approval requested` (from someone whose approval a push
+  dismissed), `changes requested` or `approved`. Add the stack
+  position for a stacked PR (`draft, stack 2/4`).
+- **Next:** what Daniel can do to move the PR forward, in a few words,
+  such as:
+  - decide a conflict the update couldn't resolve (the files)
+  - look at a failing check that isn't the update's (its URL)
+  - address unresolved threads or requested changes
+    (`unresolvedThreads`, `changes requested`): with
+    `address-pr-comments`, or in the owning session
+  - review a green draft, then run `request-review`
+  - merge an approved, green PR (an approved PR that's only behind
+    can merge as it is)
 
-Below the table, list what needs Daniel, if anything, one line each.
+  `—` when the PR only waits on reviewers: Daniel follows up on those
+  himself. `updating` while its owner hasn't replied yet.
 
-Print the table once every unit you did yourself has finished. Owners'
-replies arrive as messages, maybe after this turn: when one arrives,
-print the table again with its rows filled in, and say which PRs
-still wait on whom.
+Owners' replies arrive as messages, maybe after this turn. When one
+arrives, print the table again with its rows filled in.

@@ -2,7 +2,8 @@
 # Prints one JSON line per open PR of Daniel's in the demaai org (or per PR
 # URL given as an argument): its base and head, draft state, review
 # decision, whether it conflicts with its base, how many base commits it
-# lacks, its GitHub stack, and whether a push would dismiss an approval.
+# lacks, its GitHub stack, whether a push would dismiss an approval, its
+# review status, CI state and unresolved review threads.
 # Stacked PRs come bottom first, so updating in output order carries each
 # update up the stack.
 set -euo pipefail
@@ -38,12 +39,26 @@ for url in ${urls[@]+"${urls[@]}"}; do
   stack=$(gh api "repos/$repo/pulls/$number" --jq '.stack // null | if . then {id, position, size} else null end | tojson')
   # mergeStateStatus only says BEHIND where the base requires up-to-date
   # branches, which no demaai repo does, so count the missing commits.
+  owner=${repo%/*}
+  review=$(gh api graphql -F o="$owner" -F r="${repo#*/}" -F n="$number" -f query='
+    query($o: String!, $r: String!, $n: Int!) {
+      repository(owner: $o, name: $r) { pullRequest(number: $n) {
+        reviewThreads(first: 100) { nodes { isResolved } }
+        commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+        reviewRequests(first: 20) { nodes { requestedReviewer {
+          ... on User { login } ... on Team { slug } } } }
+        latestReviews(first: 20) { nodes { author { login } state } }
+      } }
+    }' --jq '.data.repository.pullRequest | tojson')
   behind=$(gh api "repos/$repo/compare/$(jq -rn --arg b "$base" '$b | @uri')...$head_sha?per_page=1" \
     --jq .behind_by)
 
   jq -c -n --argjson v "$view" --arg repo "$repo" --argjson number "$number" \
-    --arg default "$default" --argjson stack "$stack" --argjson behind "$behind" '
+    --arg default "$default" --argjson stack "$stack" --argjson behind "$behind" --argjson r "$review" '
     ($v.reviewDecision == "APPROVED" and $v.baseRefName == $default) as $at_stake
+    | [$r.reviewRequests.nodes[].requestedReviewer | select(.login) | .login] as $requested
+    | [$r.reviewRequests.nodes[].requestedReviewer | select(.slug) | .slug] as $teams
+    | [$r.latestReviews.nodes[] | select(.state == "DISMISSED") | .author.login] as $dismissed
     | {
         url: $v.url, title: $v.title, repo: $repo, number: $number,
         state: $v.state, draft: $v.isDraft, decision: $v.reviewDecision,
@@ -54,6 +69,19 @@ for url in ${urls[@]+"${urls[@]}"}; do
           elif $behind > 0 then "behind" else "up to date" end),
         # A push to a PR into the default branch dismisses its approval;
         # one into another PR'"'"'s branch (higher in a stack) keeps it.
-        approvalAtStake: $at_stake
+        approvalAtStake: $at_stake,
+        requested: $requested, requestedTeams: $teams,
+        # Draft, approved, re-approval requested (a pending request to
+        # someone whose approval a push dismissed), review requested (from
+        # a person by name), changes requested, or open (ready, waiting on
+        # a team request or nothing: request-review asks a team on every PR).
+        status: (if $v.isDraft then "draft"
+          elif $v.reviewDecision == "APPROVED" then "approved"
+          elif any($requested[]; IN($dismissed[])) then "re-approval requested"
+          elif ($requested | length) > 0 then "review requested"
+          elif $v.reviewDecision == "CHANGES_REQUESTED" then "changes requested"
+          else "open" end),
+        ci: ($r.commits.nodes[0].commit.statusCheckRollup.state // null),
+        unresolvedThreads: ([$r.reviewThreads.nodes[] | select(.isResolved | not)] | length)
       }'
 done | jq -s -c 'sort_by(.repo, (.stack.id // 0), (.stack.position // 0)) | .[]'
