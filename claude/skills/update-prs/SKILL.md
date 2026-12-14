@@ -107,15 +107,16 @@ for the PRs' current state, and end with a table that gets Daniel up
 to speed at a glance: one row per PR, in `status.sh` order, so stacked
 PRs sit together.
 
-| PR | Session | Status | Next |
-| --- | --- | --- | --- |
-| [merchant-health#121 Dismiss a churn signal](https://github.com/demaai/merchant-health/pull/121) | EXP-1767 | open | — |
+| PR | Title | Session | Status | Next |
+| --- | --- | --- | --- | --- |
+| [merchant-health#121](https://github.com/demaai/merchant-health/pull/121) | Dismiss a churn signal | Churn dismiss | open | — |
 
-- **PR:** `[<repo>#<n> <title>](<url>)`, the title shortened to a few
-  words.
-- **Session:** the tmux window of the session that owns the PR
-  (`window` in `sessions.sh`), so Daniel can find its conversation;
-  `—` when no live session owns it.
+- **PR:** `[<repo>#<n>](<url>)`.
+- **Title:** the PR's title, shortened to a few words.
+- **Session:** the tmux window name of the session that owns the PR
+  (`window` in `sessions.sh`, e.g. `Churn dismiss`), not a ticket ID
+  or session name, so Daniel can switch to it; `—` when no live
+  session owns it.
 - **Status:** the `status` field: `draft`, `open` (ready, with no
   request to a person pending), `review requested` (from a person by
   name), `re-approval requested` (from someone whose approval a push
