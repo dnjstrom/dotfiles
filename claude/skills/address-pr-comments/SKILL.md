@@ -1,6 +1,6 @@
 ---
 name: address-pr-comments
-description: Address review comments on one of Daniel's GitHub PRs — fetch the open comments, validate each one, decide whether to fix it, reject it, defer it to a follow-up ticket or ask about it, implement the fixes on a branch brought up to date with its base, run the result through a review loop, push, reply to every comment explaining how it was handled, and watch CI. Replies that reject or defer a suggestion, or might otherwise be contentious, are shown for approval before posting. Resumable across runs. Use when asked to address, handle, resolve or respond to PR comments or review feedback.
+description: Address review comments on one of Daniel's GitHub PRs — fetch the open comments, validate each one, decide whether to fix it, reject it, defer it to a follow-up ticket or ask about it, implement the fixes on a branch brought up to date with its base, run the result through a review loop, push, reply to every comment explaining how it was handled, and watch CI. It pauses for Daniel only when something needs him: a comment it can't pin down, a reply that rejects or defers a suggestion or might otherwise be contentious, or a follow-up ticket; otherwise it runs straight through. Resumable across runs. Use when asked to address, handle, resolve or respond to PR comments or review feedback.
 argument-hint: [PR URL | owner/repo#number | number]
 ---
 
@@ -125,7 +125,12 @@ If the fixes amount to more than a few small, local changes, write them
 up as a short plan and have the `plan-validator` subagent check it, in a
 review loop as defined in `/ship` (*Review loops*).
 
-## 4. Pause for approval
+## 4. Pause for what needs Daniel
+
+Pause only when something needs Daniel: a Clarify item, a contentious
+item or a follow-up ticket draft. When everything is routine (Fix and
+plain Answer items only), print the table below and go straight on to
+step 5 without waiting: the triage needs no approval.
 
 First ask about each Clarify item with `AskUserQuestion`, one question
 per item, with the code excerpt, the possible readings as options and a
@@ -136,15 +141,16 @@ happen (draft mode, in the PR's ticket's team and project, linked to it).
 
 Then show:
 
-- a table: comment (author, file:line, one-line summary) → outcome →
+- a table (always, paused or not): comment (author, file:line, one-line summary) → outcome →
   what will change, or why not → whether the thread will be resolved
   (see *Resolving* in the Reply step)
 - for every contentious comment, the full draft reply, numbered
 - for every Defer, `admin`'s ticket draft, or that it's dropped
 - the review loop results, if a plan was validated
 
-Stop until Daniel approves. Approval covers the triage, the contentious
-drafts as shown, and the ticket drafts. Set `approved: true` on those
+When there are contentious items or ticket drafts, stop until Daniel
+approves. Approval covers the triage, the contentious drafts as shown,
+and the ticket drafts. Set `approved: true` on those
 items. If Daniel changes an outcome or a draft, revise and show it again;
 approval of an earlier version doesn't carry over.
 

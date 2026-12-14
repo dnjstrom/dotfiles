@@ -248,8 +248,10 @@ where the PR stands, and report them in the digest as well.
 
 - **New review, unresolved threads or comments** on a ready PR: ask
   the owning session, when idle, to address them with the
-  `address-pr-comments` skill (which shows contentious replies to
-  Daniel before posting). With no owning session, start one with
+  `address-pr-comments` skill. It runs straight through and pauses
+  only for what needs Daniel (an unclear comment, a contentious reply,
+  a follow-up ticket); leave those pauses to him, as they're posts to
+  GitHub or Linear. With no owning session, start one with
   `bash ~/.claude/skills/supervisor/scripts/pr-window.sh <url>`: it
   opens a `pr <repo>#<n>` window running `/address-pr-comments <url>`,
   and that session owns the PR from then on.
