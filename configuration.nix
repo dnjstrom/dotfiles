@@ -10,6 +10,10 @@ let
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
   };
+
+  # So does tmux, for the popup redraw fix in 3.8 (see programs.tmux). The
+  # helpers that talk to the server below use the same build.
+  inherit (unstable) tmux;
 in
 {
   nixpkgs.config.allowUnfree = true;
@@ -341,7 +345,7 @@ in
       # instructions and claude/agent-state-hook.sh).
       (pkgs.writeShellApplication {
         name = "needs-daniel";
-        runtimeInputs = [ pkgs.tmux ];
+        runtimeInputs = [ tmux ];
         text = builtins.readFile ./claude/needs-daniel.sh;
       })
       # `session-snapshot plan`, which the supervisor restores from.
@@ -749,7 +753,7 @@ in
               runtimeInputs = [
                 pkgs.coreutils
                 pkgs.jq
-                pkgs.tmux
+                tmux
               ];
               text = builtins.readFile ./claude/agent-state-hook.sh;
             };
@@ -883,14 +887,9 @@ in
 
     programs.tmux = {
       enable = true;
-      # tmux 3.7b checks for a popup at the window row instead of the
-      # screen row when it redraws a pane, so with the status line on top
-      # the popup's top row is painted over whenever the pane below updates.
-      # Upstream has since rewritten that code; drop this once nixpkgs
-      # ships a release past 3.7b.
-      package = pkgs.tmux.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./tmux/popup-overlay-status-top.patch ];
-      });
+      # tmux 3.7b painted over a popup's top row whenever the pane below
+      # redrew, with the status line on top; 3.8 fixed it.
+      package = tmux;
       shell = "${pkgs.zsh}/bin/zsh";
       prefix = "C-a";
       baseIndex = 1;
@@ -953,7 +952,7 @@ in
           pkgs.coreutils
           pkgs.fzf
           pkgs.gawk
-          pkgs.tmux
+          tmux
         ];
         text = builtins.readFile ./tmux/tmux-window-picker.sh;
       }
