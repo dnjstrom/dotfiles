@@ -8,7 +8,11 @@
 #   rereview {...}     the author of a PR Daniel reviewed re-requested his
 #                      review on GitHub (requests.sh, every 90 s)
 #   slack {...}        a new message with PR links in the review channels
-#   slack-error {...}  (slack-poll.sh, every 3 minutes)
+#                      (slack-poll.sh, every 3 minutes)
+#   poll-error {"poller", "error"}
+#       one of those pollers failed twice in a row; printed once per outage
+#   poll-recovered {"poller", "since"}
+#       it succeeded again after a poll-error
 #
 # Session events are held for SUPERVISOR_EVENT_DELAY seconds (default 180)
 # and dropped when the session gets a new prompt meanwhile, so the supervisor
@@ -42,14 +46,43 @@ if [ "$seen" -eq "$lines" ] && [ "$lines" -gt 5000 ]; then
   seen=0
 fi
 
+# Runs a poller and passes its output on, even when it fails (slack-poll.sh
+# records messages as seen before printing them). A failure is reported on
+# the second in a row, so a single blip (waking from sleep) stays quiet.
+# The marker's mtime is the latest failure: one older than 15 minutes means
+# the watcher was off meanwhile, so the failure starts a new outage and is
+# reported again, to whoever is watching now.
+run_poller() {
+  local script=$1 prefix=${2:-} out
+  local failing="$state_dir/${script%.sh}-failing" err="$state_dir/${script%.sh}.err"
+  if out=$(bash "$dir/$script" 2>"$err"); then
+    if [ -e "$failing-reported" ]; then
+      jq -n -c --arg p "$script" --arg since "$(cat "$failing")" \
+        '{poller: $p, since: $since}' | sed 's/^/poll-recovered /'
+    fi
+    rm -f "$failing" "$failing-reported"
+  else
+    if [ ! -s "$failing" ] || [ -n "$(find "$failing" -mmin +15)" ]; then
+      date +%Y-%m-%dT%H:%M:%S%z >"$failing"
+      rm -f "$failing-reported"
+    elif [ ! -e "$failing-reported" ]; then
+      jq -n -c --arg p "$script" --rawfile e "$err" \
+        '{poller: $p, error: ($e | rtrimstr("\n"))[:300]}' | sed 's/^/poll-error /'
+      touch "$failing-reported"
+    fi
+    touch "$failing"
+  fi
+  [ -z "$out" ] || sed "s/^/$prefix/" <<<"$out"
+}
+
 poll() {
   local next_slack=0 now
   while kill -0 $$ 2>/dev/null; do
-    bash "$dir/prs.sh" | sed 's/^/pr /' || true
-    bash "$dir/requests.sh" || true
+    run_poller prs.sh 'pr '
+    run_poller requests.sh
     now=$(date +%s)
     if [ "$now" -ge "$next_slack" ]; then
-      bash "$dir/slack-poll.sh" || true
+      run_poller slack-poll.sh
       next_slack=$((now + 180))
     fi
     sleep 90

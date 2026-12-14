@@ -5,14 +5,12 @@
 # The shell has no Slack token, so Haiku (claude -p) makes the reads through
 # the claude.ai Slack connector; the PR links are parsed here from the raw
 # tool output, not from Haiku's reply. An edit that adds a PR to a message
-# is caught by the 2-hour window. When the reads fail, prints
-#   slack-error {"error"}
-# once, until a poll succeeds again. Run by watch.sh every few minutes.
+# is caught by the 2-hour window. When the reads fail, prints the error to
+# stderr and exits 1; watch.sh reports it. Run by watch.sh every few minutes.
 set -euo pipefail
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-supervisor"
 seen="$state_dir/slack-seen"
-failing="$state_dir/slack-poll-failing"
 channels="C0BSM9QAUUF C0BSTDWDGUS"
 mkdir -p "$state_dir"
 touch "$seen"
@@ -47,13 +45,9 @@ messages=$(jq -s -c '
 
 error=$(jq -r 'select(.error) | .error' <<<"$messages" | head -1)
 if [ -n "$error" ]; then
-  if [ ! -e "$failing" ]; then
-    jq -n -c --arg e "$error" '{error: $e}' | sed 's/^/slack-error /'
-    touch "$failing"
-  fi
-  exit 0
+  echo "slack-poll.sh: $error" >&2
+  exit 1
 fi
-rm -f "$failing"
 
 jq -c 'select(.urls)' <<<"$messages" | while IFS= read -r message; do
   key=$(jq -r '"\(.channel) \(.ts)"' <<<"$message")

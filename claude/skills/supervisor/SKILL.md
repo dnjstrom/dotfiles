@@ -92,9 +92,17 @@ event needed nothing.
   --json reviews`): run `review-window.sh --rereview <url>` for it.
   Only here, not in the tick's Slack read: that re-reads old messages,
   and `--rereview` skips the checks that keep repeats from launching.
-- `slack-error {error}`: Slack polling failed, e.g. the connector needs
-  re-authenticating. Report it under "Needs you"; the tick's own Slack
-  read still runs.
+- `poll-error {poller, error}`: a poller failed twice in a row, so its
+  events stop until it recovers: PR news (`prs.sh`), GitHub review
+  requests (`requests.sh`) or Slack review requests (`slack-poll.sh`;
+  the connector may need re-authenticating, and the tick's own Slack
+  read still runs). Report it under "Needs you" with the poller, what
+  goes missing and `error`. It comes once per outage, and again when
+  the outage outlasts a break in the watcher.
+- `poll-recovered {poller, since}`: that poller works again. Report it
+  under "FYI". Changes held back since `since` arrive as normal events
+  from this poll on, except Slack messages older than its 2-hour window,
+  which the tick's Slack read covers.
 
 ## Requests from other sessions
 
@@ -299,8 +307,9 @@ ones need resetting to the remote.
 Print a short digest of only what changed this tick, grouped as:
 
 - **Needs you:** escalated reviews, sessions waiting on a dialog or a
-  question you didn't answer, likely hung sessions. One line each,
-  naming the tmux window.
+  question you didn't answer, likely hung sessions, pollers that
+  stopped. One line each, naming the tmux window (for a poller, the
+  script).
 - **Done for you:** questions answered (session and the answer, in a
   few words), reviews posted or approved (PR, outcome, risk), PR news
   passed on.

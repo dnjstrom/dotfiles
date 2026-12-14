@@ -17,7 +17,9 @@ since=$(/bin/date -v-14d +%Y-%m-%d)
 
 # 20 PRs a page: with 100, the nested reviews, threads and comments exceed
 # GitHub's per-query resource limit once there are enough active PRs.
-current=$(gh api graphql --paginate -f q="is:pr author:$me org:demaai updated:>=$since" -f query='
+# Fetched apart from the jq below, so a GraphQL error stops the script with
+# gh's message rather than jq's.
+response=$(gh api graphql --paginate -f q="is:pr author:$me org:demaai updated:>=$since" -f query='
   query($q: String!, $endCursor: String) {
     search(query: $q, type: ISSUE, first: 20, after: $endCursor) {
       pageInfo { hasNextPage endCursor }
@@ -31,7 +33,8 @@ current=$(gh api graphql --paginate -f q="is:pr author:$me org:demaai updated:>=
         }
       }
     }
-  }' | jq -c -s --arg me "$me" '
+  }')
+current=$(jq -c -s --arg me "$me" '
     [.[].data.search.nodes[] | select(.url) | {
       key: .url,
       value: {
@@ -44,7 +47,7 @@ current=$(gh api graphql --paginate -f q="is:pr author:$me org:demaai updated:>=
         unresolved: ([.reviewThreads.nodes[] | select(.isResolved | not)] | length),
         comments: ([.comments.nodes[] | select(.author.login != $me)] | length)
       }
-    }] | from_entries')
+    }] | from_entries' <<<"$response")
 
 if [ "${1:-}" = --all ]; then
   jq -c 'to_entries[] | select(.value.state == "OPEN") | {url: .key} + .value' <<<"$current"
