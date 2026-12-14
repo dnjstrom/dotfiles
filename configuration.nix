@@ -10,25 +10,6 @@ let
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
   };
-
-  # Not in nixpkgs and has no tagged releases, so pinned to a commit.
-  # To upgrade: bump rev, then re-fetch the hash with
-  # `nix flake prefetch "https://github.com/accessd/tmux-agent-indicator/archive/<rev>.tar.gz"`
-  tmuxAgentIndicator = pkgs.tmuxPlugins.mkTmuxPlugin {
-    pluginName = "tmux-agent-indicator";
-    rtpFilePath = "agent-indicator.tmux";
-    version = "unstable-2026-08-14";
-    src = pkgs.fetchFromGitHub {
-      owner = "accessd";
-      repo = "tmux-agent-indicator";
-      rev = "553c3cca8bea6fe17e0709ec04f737417de42141";
-      hash = "sha256-VCq7Muvpke9goN1RTcIChW+c/SkFHUSJdoEGKH+CaMQ=";
-    };
-    meta = {
-      homepage = "https://github.com/accessd/tmux-agent-indicator";
-      description = "Visual feedback (pane border/window title/status bar) for AI agent states: running, needs-input, done";
-    };
-  };
 in
 {
   nixpkgs.config.allowUnfree = true;
@@ -356,6 +337,13 @@ in
         runtimeInputs = [ pkgs.gawk ];
         text = builtins.readFile ./claude/touch-id-available.sh;
       })
+      # Flags a Claude session's tmux window as needing Daniel (see its
+      # instructions and claude/agent-state-hook.sh).
+      (pkgs.writeShellApplication {
+        name = "needs-daniel";
+        runtimeInputs = [ pkgs.tmux ];
+        text = builtins.readFile ./claude/needs-daniel.sh;
+      })
       # `session-snapshot plan`, which the supervisor restores from.
       inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.session-snapshot
     ];
@@ -623,6 +611,23 @@ in
         for a new session (`tmux new-window -n`) the same way, from the
         ticket's title rather than its ID.
 
+        # Asking for Daniel's attention
+
+        Daniel runs many sessions, one per tmux window, and a window
+        only calls for attention when it needs Daniel. A turn that ends
+        quietly marks its window finished, without a bell. So before
+        ending a turn that can't go further without Daniel, run
+        `needs-daniel "<what's needed, in a few words>"`: a decision or
+        answer that's Daniel's to give, a sign-in or other step only
+        Daniel can take, a blocker you can't get past, or finished work
+        that waits on Daniel's review or go-ahead (a draft PR to review,
+        a deploy to approve). It turns the window yellow and rings when
+        the turn ends, and the text shows in Daniel's window list, e.g.
+        `needs-daniel "decide: merge #125 alone?"`. Don't run it for
+        progress, reports that need nothing, or waits on CI, reviewers or
+        background work. Permission and question dialogs flag the window
+        on their own.
+
         # Worklist and knowledge base
 
         `~/notes` is Daniel's cross-project worklist and knowledge base,
@@ -663,10 +668,12 @@ in
         # Daniel's ready PRs merge without his go-ahead (Pull requests,
         # above); the merge script refuses unless every PR it merges is
         # approved, ready, green and reviewed by the Claude review bot.
+        # needs-daniel only marks the session's own tmux window.
         permissions.allow = [
           "Workflow(review-pr)"
           "Workflow(retro)"
           "Bash(open -a Firefox:*)"
+          "Bash(needs-daniel:*)"
           "Bash(bash ~/.claude/skills/supervisor/scripts/merge-pr.sh:*)"
         ];
         # The notes vault (see context above) is edited from any project.
@@ -725,19 +732,16 @@ in
           }/bin/claude-statusline";
           refreshInterval = 60;
         };
-        # Mirrors tmux-agent-indicator's own hooks/claude-hooks.json (plugin
-        # defined below) so it can track Claude's state per pane. The two
-        # UserPromptSubmit hooks run in order: "off" clears any leftover
-        # needs-input/done flag from the previous turn before "running"
-        # re-marks the pane active. The Subagent* hooks let Stop hold off on
-        # "done" while background subagents are still running (see
-        # claude/agent-state-hook.sh). SessionStart puts an index of the notes
-        # vault into context (claude/notes-index.sh). PreToolUse refuses
-        # pkill/pgrep calls that macOS's BSD versions would read as extra
-        # patterns (claude/pkill_guard.py). PermissionRequest and Stop
-        # also ring the bell in the pane, so waiting for input is audible. The
-        # running, needs-input and done states are also logged for the
-        # supervisor's watcher (claude/skills/supervisor/scripts/watch.sh).
+        # claude/agent-state-hook.sh keeps each Claude window's attention
+        # state (working, asking, needs, waiting, finished) for the tmux tab
+        # colors and the Cmd+K window picker, rings the bell only when a
+        # window needs Daniel, and logs turns for the supervisor's watcher
+        # (claude/skills/supervisor/scripts/watch.sh). PreToolUse on
+        # AskUserQuestion flags its question dialog like PermissionRequest
+        # flags permission ones. SessionStart puts an index of the notes
+        # vault into context (claude/notes-index.sh). PreToolUse on Bash
+        # refuses pkill/pgrep calls that macOS's BSD versions would read as
+        # extra patterns (claude/pkill_guard.py).
         hooks =
           let
             agentStateHook = pkgs.writeShellApplication {
@@ -747,13 +751,7 @@ in
                 pkgs.jq
                 pkgs.tmux
               ];
-              text =
-                builtins.replaceStrings
-                  [ "@agentState@" ]
-                  [
-                    "${tmuxAgentIndicator}/share/tmux-plugins/tmux-agent-indicator/scripts/agent-state.sh"
-                  ]
-                  (builtins.readFile ./claude/agent-state-hook.sh);
+              text = builtins.readFile ./claude/agent-state-hook.sh;
             };
             notesIndex = pkgs.writeShellApplication {
               name = "claude-notes-index";
@@ -773,15 +771,12 @@ in
             };
           in
           {
-            UserPromptSubmit = [
-              (hook "off")
-              (hook "running")
-            ];
-            PermissionRequest = [ (hook "needs-input") ];
-            SubagentStart = [ (hook "subagent-start") ];
-            SubagentStop = [ (hook "subagent-stop") ];
-            Stop = [ (hook "done") ];
+            UserPromptSubmit = [ (hook "prompt") ];
+            PermissionRequest = [ (hook "asking") ];
+            Stop = [ (hook "stop") ];
+            SessionEnd = [ (hook "end") ];
             PreToolUse = [
+              ((hook "asking") // { matcher = "AskUserQuestion"; })
               {
                 matcher = "Bash";
                 hooks = [
@@ -900,17 +895,11 @@ in
         open
         vim-tmux-navigator
         tmux-fzf # prefix + F: fuzzy-manage sessions/windows/panes
-        tmuxAgentIndicator # per-pane/window Claude state (running/needs-input/done)
       ];
 
       # CPU and battery must load after the status-line placeholders in
       # tmux.conf so they can interpolate those values.
       extraConfig = ''
-        # tmux-fzf's scripts live in the nix store, so tmux.conf (a plain
-        # file with no nix interpolation) references this indirectly via
-        # #{@tmux_fzf_scripts} instead of hardcoding the path itself.
-        set -g @tmux_fzf_scripts "${pkgs.tmuxPlugins.tmux-fzf}/share/tmux-plugins/tmux-fzf/scripts"
-
         ${builtins.readFile ./tmux/tmux.conf}
 
         run-shell ${pkgs.tmuxPlugins.battery.rtp}
@@ -947,6 +936,20 @@ in
       source = ./tmux/tmux-pane-border.sh;
       executable = true;
     };
+
+    # Cmd+K's window picker, bound in tmux.conf
+    xdg.configFile."tmux/tmux-window-picker".source = "${
+      pkgs.writeShellApplication {
+        name = "tmux-window-picker";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.fzf
+          pkgs.gawk
+          pkgs.tmux
+        ];
+        text = builtins.readFile ./tmux/tmux-window-picker.sh;
+      }
+    }/bin/tmux-window-picker";
 
     # Helper used by tmux.conf's status-right, built by flake.nix
     xdg.configFile."tmux/tmux-claude-usage".source =

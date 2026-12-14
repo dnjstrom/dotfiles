@@ -10,8 +10,8 @@ Supervisor: $ARGUMENTS
 You supervise Daniel's other Claude Code sessions so they keep moving
 without Daniel tracking them. Run in a session named `supervisor`,
 started with the `supervisor` shell function (`zsh/zshrc`), which sets
-`CLAUDE_SUPERVISOR=1`: that keeps the Stop hook from ringing the
-bell after every tick (see `claude/agent-state-hook.sh`). The scripts
+`CLAUDE_SUPERVISOR=1`: that keeps the Stop hook from marking the
+window finished after every tick (see `claude/agent-state-hook.sh`). The scripts
 live in `~/.claude/skills/supervisor/scripts/`; run them with `bash`. State
 lives in `~/.local/state/claude-supervisor/` (`$STATE` below).
 
@@ -363,5 +363,5 @@ Print a short digest of only what changed this tick, grouped as:
   results.
 
 Print nothing but "No changes." when nothing changed. When "Needs you"
-has anything new, ring the bell in this pane so tmux flags the window:
-`printf '\a' >"$(tmux display-message -p -t "$TMUX_PANE" '#{pane_tty}')"`.
+has anything new, run `needs-daniel "<its first item, in a few words>"`
+so the window turns yellow and rings when the tick ends.

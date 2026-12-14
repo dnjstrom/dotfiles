@@ -30,6 +30,8 @@ checks (`nix flake check`).
   check `configuration.nix` before assuming how a given file is wired in,
   and update the reference there if you rename or move one of these files:
   - `tmux/` — `tmux.conf` (inlined via `builtins.readFile`),
+    `tmux-window-picker.sh` (the Cmd+K window list, sorted by which Claude
+    windows need Daniel; built with `writeShellApplication`),
     `tmux-pane-border.sh` and `tmux_claude_usage.py` (runtime helpers
     deployed to `~/.config/tmux/`, not meant to be run manually; the latter
     is built as a flake package), and `tmux_claude_usage_test.py`, run as a
@@ -57,7 +59,8 @@ checks (`nix flake check`).
     parallel steps run as Workflow scripts, `workflow.js`, deployed to
     `~/.claude/workflows/` via `home.file` and run by name),
     wired via `programs.claude-code.agents`/`.skills`, plus
-    `agent-state-hook.sh` (pane state, bell, and supervisor event log),
+    `agent-state-hook.sh` (each window's attention state for the tab colors
+    and window picker, bell, and supervisor event log),
     built into the script behind
     `programs.claude-code.settings.hooks`, as is `notes-index.sh` (the
     SessionStart hook indexing `~/notes`), `pkill_guard.py`, the
@@ -72,6 +75,8 @@ checks (`nix flake check`).
     directly with `python3 -m unittest claude/session_snapshot_test.py`),
     and `statusline.sh`, built into
     the script behind `programs.claude-code.settings.statusLine`, and
+    `needs-daniel.sh`, the `needs-daniel` command in `home.packages` that
+    sessions run to flag their window as needing Daniel, and
     `touch-id-available.sh`, the `touch-id-available` command in
     `home.packages` that Claude's instructions check before running sudo.
   - `ssh/` — `known_hosts`, referenced via `programs.ssh.settings.*
