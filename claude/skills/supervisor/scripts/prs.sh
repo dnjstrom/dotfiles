@@ -3,8 +3,8 @@
 # last 14 days) that changed since the previous run: new reviews, new
 # unresolved review threads, new comments, CI finishing, conflicting with or
 # falling behind its base, merging or closing.
-# With --all, prints every open PR's current state instead. One GraphQL
-# search per run, so it's cheap to call on every tick.
+# With --all, prints every open PR's current state instead. One paginated
+# GraphQL search per run, so it's cheap to call on every tick.
 set -euo pipefail
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-supervisor"
@@ -15,9 +15,12 @@ me=$(gh api user --jq .login)
 # BSD date by full path; GNU date (nix dev shells) lacks -v.
 since=$(/bin/date -v-14d +%Y-%m-%d)
 
-current=$(gh api graphql -f q="is:pr author:$me org:demaai updated:>=$since" -f query='
-  query($q: String!) {
-    search(query: $q, type: ISSUE, first: 100) {
+# 20 PRs a page: with 100, the nested reviews, threads and comments exceed
+# GitHub's per-query resource limit once there are enough active PRs.
+current=$(gh api graphql --paginate -f q="is:pr author:$me org:demaai updated:>=$since" -f query='
+  query($q: String!, $endCursor: String) {
+    search(query: $q, type: ISSUE, first: 20, after: $endCursor) {
+      pageInfo { hasNextPage endCursor }
       nodes {
         ... on PullRequest {
           url title state isDraft reviewDecision mergeable mergeStateStatus
@@ -28,8 +31,8 @@ current=$(gh api graphql -f q="is:pr author:$me org:demaai updated:>=$since" -f 
         }
       }
     }
-  }' | jq -c --arg me "$me" '
-    [.data.search.nodes[] | select(.url) | {
+  }' | jq -c -s --arg me "$me" '
+    [.[].data.search.nodes[] | select(.url) | {
       key: .url,
       value: {
         title, state, draft: .isDraft, decision: .reviewDecision,
