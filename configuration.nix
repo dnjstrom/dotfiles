@@ -883,6 +883,14 @@ in
 
     programs.tmux = {
       enable = true;
+      # tmux 3.7b checks for a popup at the window row instead of the
+      # screen row when it redraws a pane, so with the status line on top
+      # the popup's top row is painted over whenever the pane below updates.
+      # Upstream has since rewritten that code; drop this once nixpkgs
+      # ships a release past 3.7b.
+      package = pkgs.tmux.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./tmux/popup-overlay-status-top.patch ];
+      });
       shell = "${pkgs.zsh}/bin/zsh";
       prefix = "C-a";
       baseIndex = 1;

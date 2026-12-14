@@ -19,12 +19,15 @@ windows=$(tmux list-windows -a -F "#{@claude-state}	#{session_name}	#{window_ind
       r = (state in rank) ? rank[state] : 6
       g = (state in glyph) ? "\033[" color[state] "m" glyph[state] "\033[0m" : " "
       # Index within each session for a stable order inside a rank.
-      printf "%d\t%s\t%05d\t%s\t%s\t%s %-24s \033[90m%s\033[0m\n", \
+      printf "%d\t%s\t%05d\t%s\t%s\t%s %-24s\t\033[90m%s\033[0m\n", \
         r, $2, $3, $4, $2, g, $3 ":" $5, $6
     }' |
   sort -t "$(printf '\t')" -k1,1n -k2,2 -k3,3n | cut -f 4-)
 
-selected=$(fzf --ansi --reverse --no-sort --delimiter '\t' --with-nth 3 \
+# An empty query keeps the order above; typing ranks by how well the window
+# name matches (notes are shown but not searched).
+selected=$(fzf --ansi --reverse --tiebreak index --delimiter '\t' \
+  --with-nth 3,4 --nth 1 \
   --preview 'tmux capture-pane -ep -t {1}' --preview-window 'right,45%,follow' \
   <<<"$windows") || exit 0
 
