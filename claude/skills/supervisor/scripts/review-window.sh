@@ -10,7 +10,9 @@
 #   skip <url>: <reason>
 #
 # A PR is skipped when it's held, closed, a draft, Daniel's own, an ADR
-# (Daniel always reviews those himself) or being reviewed in an open window,
+# (Daniel always reviews those himself: its title says ADR or it changes only
+# ADR files, so a code PR that also updates an ADR is still reviewed) or being
+# reviewed in an open window,
 # and (without --rereview) when Daniel already reviewed it at its current head
 # commit or a review was launched at that commit. Holds live in $state_dir/holds, one per line: the PR URL, then the
 # condition for lifting it (e.g. "until Jungha asks for a review in Slack").
@@ -67,7 +69,7 @@ for entry in "${urls[@]}"; do
     elif .isDraft then "draft"
     elif .author.login == $me then "own PR"
     elif (.title | test("\\bADR\\b"; "i"))
-      or any(.files[]; .path | test("(^|/)adrs?/|(^|/)[^/]*\\bADR-[0-9]"; "i"))
+      or (.files | length > 0 and all(.[]; .path | test("(^|/)adrs?/|(^|/)[^/]*\\bADR-[0-9]"; "i")))
       then "ADR, Daniel reviews it himself"
     elif $mode != "rereview" and any(.reviews[]; .author.login == $me and .commit.oid == $head)
       then "already reviewed at head"
