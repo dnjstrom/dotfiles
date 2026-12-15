@@ -115,6 +115,7 @@ in
       "handy"
       "obsidian"
       "drata-agent"
+      "sonos"
     ];
   };
 
