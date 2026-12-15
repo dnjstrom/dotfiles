@@ -2,6 +2,14 @@
 # those that need Daniel first, each with its Claude session's state and note
 # (claude/agent-state-hook.sh) and a preview of its active pane.
 
+# A message Daniel sent to a flagged window while its turn runs clears the
+# flag, so the window Daniel just answered isn't listed first.
+tmux list-windows -a -F "#{pane_id}	#{@claude-state}" | while IFS=$'\t' read -r pane state; do
+  if [ "$state" = needs ]; then
+    TMUX_PANE=$pane claude-agent-state-hook refresh </dev/null
+  fi
+done
+
 # Rank, glyph and color (ANSI) per @claude-state. Windows without Claude
 # come after the Claude ones, and sessions still working come last: they
 # need nothing until their turn ends.

@@ -7,6 +7,8 @@
 #             dialog for it was answered
 #   stop      Stop: the turn ended
 #   end       SessionEnd: Claude exited
+#   refresh   no hook: the Cmd+K picker runs it on needs windows before
+#             listing them, with no input
 #
 # The state is the window's @claude-state option, with a line of context in
 # @claude-note:
@@ -20,7 +22,11 @@
 #             turns finished into idle)
 #
 # asking and needs stay until Daniel answers the dialog or writes in the
-# session, so looking at a window doesn't clear them. Only they ring the
+# session, so looking at a window doesn't clear them. A message Daniel sends
+# while a turn runs is queued into it without UserPromptSubmit, but the
+# transcript records it at once, so needs also clears when the transcript
+# shows a message newer than the flag: checked after each tool, at the turn's
+# end, and by the picker. Only they ring the
 # bell, so tmux flags the window and Alacritty plays its sound, and only when
 # that window isn't the one Daniel is looking at; there, a finished turn goes
 # straight to idle.
@@ -63,6 +69,34 @@ set_state() {
   tmux set-option -w -t "$TMUX_PANE" @claude-note "${2//$'\t'/ }"
 }
 
+# Whether Daniel wrote in the session after needs-daniel flagged it: a prompt,
+# or a message queued mid-turn (a queue-operation enqueue). Other queued input
+# (task notifications, subagent hand-backs) starts with a tag. Only the
+# transcript's tail is read: a reply is among its last lines.
+replied() {
+  local transcript since
+  transcript=$(jq -r '.transcript_path // empty' <<<"$input")
+  if [ -n "$transcript" ]; then
+    tmux set-option -w -t "$TMUX_PANE" @claude-transcript "$transcript"
+  else
+    transcript=$(state transcript)
+  fi
+  since=$(state needs-since)
+  if [ -z "$since" ] || [ ! -f "$transcript" ]; then
+    return 1
+  fi
+  tail -n 200 "$transcript" | jq -R -n -e --argjson since "$since" '
+    [inputs | fromjson? // empty
+      | select((.type == "queue-operation" and .operation == "enqueue")
+          or (.type == "user" and (.isMeta | not) and (.isCompactSummary | not)))
+      | select((.content // .message.content)
+          | if type == "array" then map(select(.type == "text") | .text) | first else . end
+          | type == "string" and (startswith("<") | not))
+      | .timestamp | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601
+      | select(. > $since)]
+    | length > 0' >/dev/null
+}
+
 looked_at() {
   [ "$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}')" = "$(tmux display-message -p '#{window_id}')" ]
 }
@@ -89,8 +123,23 @@ case "$1" in
     looked_at || ring_bell
     ;;
   answered)
-    # Runs after every tool call, so it leaves at once unless a dialog is open.
-    if [ "$(state state)" = asking ] && [ "$(state asker)" = "$(agent)" ]; then
+    # Runs after every tool call, so it leaves at once unless a dialog is open
+    # or the window is flagged.
+    case "$(state state)" in
+      asking)
+        if [ "$(state asker)" = "$(agent)" ]; then
+          set_state working ""
+        fi
+        ;;
+      needs)
+        if replied; then
+          set_state working ""
+        fi
+        ;;
+    esac
+    ;;
+  refresh)
+    if [ "$(state state)" = needs ] && replied; then
       set_state working ""
     fi
     ;;
@@ -99,7 +148,7 @@ case "$1" in
       exit 0 # a subagent's turn, not the session's
     fi
     log_event "done"
-    if [ "$(state state)" = needs ]; then
+    if [ "$(state state)" = needs ] && ! replied; then
       looked_at || ring_bell
       exit 0
     fi
@@ -128,5 +177,7 @@ case "$1" in
     tmux set-option -wu -t "$TMUX_PANE" @claude-state
     tmux set-option -wu -t "$TMUX_PANE" @claude-note
     tmux set-option -wu -t "$TMUX_PANE" @claude-asker
+    tmux set-option -wu -t "$TMUX_PANE" @claude-needs-since
+    tmux set-option -wu -t "$TMUX_PANE" @claude-transcript
     ;;
 esac

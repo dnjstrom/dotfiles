@@ -14,6 +14,17 @@ let
   # So does tmux, for the popup redraw fix in 3.8 (see programs.tmux). The
   # helpers that talk to the server below use the same build.
   inherit (unstable) tmux;
+
+  # Keeps each Claude window's attention state (see its hooks below).
+  agentStateHook = pkgs.writeShellApplication {
+    name = "claude-agent-state-hook";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+      tmux
+    ];
+    text = builtins.readFile ./claude/agent-state-hook.sh;
+  };
 in
 {
   nixpkgs.config.allowUnfree = true;
@@ -745,21 +756,14 @@ in
         # (claude/skills/supervisor/scripts/watch.sh). PreToolUse on
         # AskUserQuestion flags its question dialog like PermissionRequest
         # flags permission ones, and PostToolUse(Failure) clears the flag
-        # once the tool behind the dialog has run. SessionStart puts an index of the notes
+        # once the tool behind the dialog has run, and needs-daniel's flag
+        # once the transcript shows Daniel replied, even mid-turn.
+        # SessionStart puts an index of the notes
         # vault into context (claude/notes-index.sh). PreToolUse on Bash
         # refuses pkill/pgrep calls that macOS's BSD versions would read as
         # extra patterns (claude/pkill_guard.py).
         hooks =
           let
-            agentStateHook = pkgs.writeShellApplication {
-              name = "claude-agent-state-hook";
-              runtimeInputs = [
-                pkgs.coreutils
-                pkgs.jq
-                tmux
-              ];
-              text = builtins.readFile ./claude/agent-state-hook.sh;
-            };
             notesIndex = pkgs.writeShellApplication {
               name = "claude-notes-index";
               runtimeInputs = [
@@ -954,6 +958,7 @@ in
       pkgs.writeShellApplication {
         name = "tmux-window-picker";
         runtimeInputs = [
+          agentStateHook
           pkgs.coreutils
           pkgs.fzf
           pkgs.gawk
