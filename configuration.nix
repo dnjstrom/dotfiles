@@ -243,6 +243,10 @@ in
         { app = "/Applications/Spotify.app"; }
       ];
     };
+
+    # Sound in the menu bar. macOS 26 reads this key, not the ByHost
+    # "Sound" one that controlcenter.Sound writes.
+    CustomUserPreferences."com.apple.controlcenter"."NSStatusItem VisibleCC Sound" = true;
   };
 
   security.pam.services.sudo_local = {
