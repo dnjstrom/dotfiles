@@ -11,7 +11,7 @@ windows=$(tmux list-windows -a -F "#{@claude-state}	#{session_name}	#{window_ind
       rank["needs"] = 1;    glyph["needs"] = "●";    color["needs"] = "33"
       rank["asking"] = 1;   glyph["asking"] = "●";   color["asking"] = "33"
       rank["finished"] = 2; glyph["finished"] = "●"; color["finished"] = "32"
-      rank["waiting"] = 3;  glyph["waiting"] = "◌";  color["waiting"] = "90"
+      rank["waiting"] = 3;  glyph["waiting"] = "◷";  color["waiting"] = "90"
       rank["idle"] = 4;     glyph["idle"] = "○";     color["idle"] = "90"
       rank["working"] = 6;  glyph["working"] = "◐";  color["working"] = "34"
     }
