@@ -30,6 +30,16 @@ pr_json() {
 }
 
 stack_base=$(gh api "repos/$repo/pulls/$top" --jq '.stack.base.ref // ""')
+# Outside a GitHub stack, merging a PR whose base isn't the default branch
+# merges it into its base PR's branch alone, not into the default branch.
+if [ -z "$stack_base" ]; then
+  default=$(gh api "repos/$repo" --jq .default_branch)
+  top_base=$(gh pr view "$top" -R "$repo" --json baseRefName --jq .baseRefName)
+  if [ "$top_base" != "$default" ]; then
+    echo "refuse: #$top's base is $top_base, not $default, and GitHub reports no stack for it; merge the PRs below it first"
+    exit 1
+  fi
+fi
 # Repos that run the Claude review bot call it from this workflow.
 has_bot=false
 for ext in yml yaml; do
