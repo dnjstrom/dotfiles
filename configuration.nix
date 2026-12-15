@@ -335,6 +335,8 @@ in
       pkgs.just
       pkgs.fnm
       pkgs.mongosh
+      # gcloud, for Vertex AI (Gemini) runs with Daniel's Google account.
+      pkgs.google-cloud-sdk
       # Tells Claude whether sudo can use Touch ID (see its instructions).
       (pkgs.writeShellApplication {
         name = "touch-id-available";
