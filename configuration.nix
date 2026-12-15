@@ -244,8 +244,10 @@ in
       ];
     };
 
-    # Sound in the menu bar. macOS 26 reads this key, not the ByHost
-    # "Sound" one that controlcenter.Sound writes.
+    # Sound in the menu bar. On macOS 26 the VisibleCC key alone left the
+    # icon hidden; it showed once the ByHost "Sound" key that
+    # controlcenter.Sound writes was set too.
+    controlcenter.Sound = true;
     CustomUserPreferences."com.apple.controlcenter"."NSStatusItem VisibleCC Sound" = true;
   };
 
