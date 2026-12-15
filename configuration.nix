@@ -742,7 +742,8 @@ in
         # window needs Daniel, and logs turns for the supervisor's watcher
         # (claude/skills/supervisor/scripts/watch.sh). PreToolUse on
         # AskUserQuestion flags its question dialog like PermissionRequest
-        # flags permission ones. SessionStart puts an index of the notes
+        # flags permission ones, and PostToolUse(Failure) clears the flag
+        # once the tool behind the dialog has run. SessionStart puts an index of the notes
         # vault into context (claude/notes-index.sh). PreToolUse on Bash
         # refuses pkill/pgrep calls that macOS's BSD versions would read as
         # extra patterns (claude/pkill_guard.py).
@@ -779,6 +780,8 @@ in
             PermissionRequest = [ (hook "asking") ];
             Stop = [ (hook "stop") ];
             SessionEnd = [ (hook "end") ];
+            PostToolUse = [ (hook "answered") ];
+            PostToolUseFailure = [ (hook "answered") ];
             PreToolUse = [
               ((hook "asking") // { matcher = "AskUserQuestion"; })
               {

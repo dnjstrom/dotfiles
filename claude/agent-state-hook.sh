@@ -1,10 +1,12 @@
 # Claude Code hook that keeps each Claude window's attention state for the
 # tmux tab colors and the Cmd+K window picker (see tmux/tmux.conf and
 # tmux/tmux-window-picker.sh). Takes the hook's role as its only argument:
-#   prompt  UserPromptSubmit: a turn starts
-#   asking  PermissionRequest, or PreToolUse on AskUserQuestion
-#   stop    Stop: the turn ended
-#   end     SessionEnd: Claude exited
+#   prompt    UserPromptSubmit: a turn starts
+#   asking    PermissionRequest, or PreToolUse on AskUserQuestion
+#   answered  PostToolUse or PostToolUseFailure: a tool finished, so any
+#             dialog for it was answered
+#   stop      Stop: the turn ended
+#   end       SessionEnd: Claude exited
 #
 # The state is the window's @claude-state option, with a line of context in
 # @claude-note:
@@ -14,12 +16,14 @@
 #   waiting   the turn ended, but background tasks or scheduled wakeups will
 #             resume it
 #   finished  the turn ended with nothing pending
-#   idle      Daniel has looked at the window since (tmux.conf's focus hooks
-#             turn asking and finished into idle)
+#   idle      Daniel has looked at the window since (tmux.conf's focus hook
+#             turns finished into idle)
 #
-# Only asking and needs ring the bell, so tmux flags the window and Alacritty
-# plays its sound. Nothing is flagged in the window Daniel is looking at:
-# there, asking isn't set and a finished turn goes straight to idle.
+# asking and needs stay until Daniel answers the dialog or writes in the
+# session, so looking at a window doesn't clear them. Only they ring the
+# bell, so tmux flags the window and Alacritty plays its sound, and only when
+# that window isn't the one Daniel is looking at; there, a finished turn goes
+# straight to idle.
 #
 # The supervisor session's turns are routine ticks: they end idle unless it
 # ran needs-daniel.
@@ -33,9 +37,15 @@ if [ -z "${TMUX_PANE:-}" ]; then
 fi
 
 input=$(cat)
-if [ -n "$(jq -r '.agent_id // empty' <<<"$input")" ]; then
-  exit 0 # fired inside a subagent, not the main session
-fi
+
+state() {
+  tmux show-option -wqv -t "$TMUX_PANE" "@claude-$1"
+}
+
+# The subagent the hook fired in, or "main" for the session itself.
+agent() {
+  jq -r '.agent_id // "main"' <<<"$input"
+}
 
 log_event() {
   local dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-supervisor"
@@ -68,17 +78,28 @@ case "$1" in
     ;;
   asking)
     log_event needs-input
-    if looked_at || [ "$(tmux show-option -wqv -t "$TMUX_PANE" @claude-state)" = asking ]; then
+    if [ "$(state state)" = asking ]; then
       exit 0
     fi
     set_state asking "$(jq -r '
       if .tool_name == "AskUserQuestion" then "question: \(.tool_input.questions[0].question // "")"
       else "permission: \(.tool_name)" end' <<<"$input")"
-    ring_bell
+    # Only the same agent's next finished tool answers this dialog.
+    tmux set-option -w -t "$TMUX_PANE" @claude-asker "$(agent)"
+    looked_at || ring_bell
+    ;;
+  answered)
+    # Runs after every tool call, so it leaves at once unless a dialog is open.
+    if [ "$(state state)" = asking ] && [ "$(state asker)" = "$(agent)" ]; then
+      set_state working ""
+    fi
     ;;
   stop)
+    if [ "$(agent)" != main ]; then
+      exit 0 # a subagent's turn, not the session's
+    fi
     log_event "done"
-    if [ "$(tmux show-option -wqv -t "$TMUX_PANE" @claude-state)" = needs ]; then
+    if [ "$(state state)" = needs ]; then
       looked_at || ring_bell
       exit 0
     fi
@@ -106,5 +127,6 @@ case "$1" in
   end)
     tmux set-option -wu -t "$TMUX_PANE" @claude-state
     tmux set-option -wu -t "$TMUX_PANE" @claude-note
+    tmux set-option -wu -t "$TMUX_PANE" @claude-asker
     ;;
 esac
