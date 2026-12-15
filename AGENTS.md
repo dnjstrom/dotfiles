@@ -111,12 +111,31 @@ checks (`nix flake check`).
 - Keep commit messages short and imperative, matching `git log` (e.g. "Quick
   wins", "Finder, neovim theme/completion").
 
+## Iterating, applying and committing
+
+Daniel iterates on a change within a session until its design settles, one
+change at a time, so:
+
+- Before starting work, run `git status`. If the tree is already dirty, ask
+  Daniel what to do with those changes before making any: usually a
+  previous session forgot to commit them, and they should be committed (or
+  dropped) first, so two changes are never built and applied together.
+- Leave changes uncommitted while iterating. Commit only once Daniel says
+  he's happy with the change, then commit on `main` (never a branch or PR)
+  and push. Never amend or force-push.
+- Apply (`scripts/apply-system-config`) mid-iteration only when the change
+  has to be live to be tried out (a tmux color, a hook, the Cmd+K picker),
+  and say that what's applied is uncommitted. The flake builds from the
+  working tree, so an apply ships every uncommitted change in it; another
+  session's changes appearing mid-work are a question for Daniel too.
+- Once Daniel is happy, commit and apply the final state.
+
 ## Do not do without explicit confirmation
 
-- **Never run `scripts/apply-system-config`, `scripts/upgrade-system`,
-  `darwin-rebuild switch`, or any `sudo` command.** These mutate the live
-  machine (installs/removes Homebrew casks per `cleanup = "zap"`, changes
-  system defaults, etc.) and are irreversible in practice. Only the user
-  should trigger an apply or upgrade, after reviewing the diff.
+- **Never run `scripts/upgrade-system`, `darwin-rebuild switch` directly, or
+  any other `sudo` command, and run `scripts/apply-system-config` only as
+  described above.** These mutate the live machine (installs/removes
+  Homebrew casks per `cleanup = "zap"`, changes system defaults, etc.) and
+  are irreversible in practice. Only Daniel triggers an upgrade.
 - Treat `flake.lock` as generated — don't hand-edit it; regenerate via
   `nix flake update` only if asked.
