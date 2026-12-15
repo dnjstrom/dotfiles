@@ -370,6 +370,8 @@ in
       })
       # `session-snapshot plan`, which the supervisor restores from.
       inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.session-snapshot
+      # Run by Claude's hooks from this profile (see them below).
+      agentStateHook
     ];
 
     # redis-server refuses to start if its data dir doesn't exist;
@@ -770,6 +772,10 @@ in
         # vault into context (claude/notes-index.sh). PreToolUse on Bash
         # refuses pkill/pgrep calls that macOS's BSD versions would read as
         # extra patterns (claude/pkill_guard.py).
+        # A session reads its hook commands once, when it starts, so the
+        # state hook runs from the user profile rather than its store path:
+        # sessions started before an apply then run the applied hook too,
+        # instead of an old one that knows fewer states.
         hooks =
           let
             notesIndex = pkgs.writeShellApplication {
@@ -784,7 +790,7 @@ in
               hooks = [
                 {
                   type = "command";
-                  command = "${agentStateHook}/bin/claude-agent-state-hook ${state}";
+                  command = "/etc/profiles/per-user/daniel/bin/claude-agent-state-hook ${state}";
                 }
               ];
             };

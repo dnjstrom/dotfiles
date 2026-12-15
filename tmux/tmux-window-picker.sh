@@ -3,14 +3,16 @@
 # (claude/agent-state-hook.sh) and a preview of its active pane.
 
 # A message Daniel sent to a flagged window while its turn runs clears the
-# flag, so the window Daniel just answered isn't listed first, and a window
+# flag, so the window Daniel just answered isn't listed first, a window
 # whose PRs moved on (drafts marked ready, PRs approved or closed) shows what
-# they wait for now.
-tmux list-windows -a -F "#{pane_id}	#{@claude-state}" | while IFS=$'\t' read -r pane state; do
-  if [[ $state =~ ^(needs|draft|review)$ ]]; then
-    TMUX_PANE=$pane claude-agent-state-hook refresh </dev/null
+# they wait for now, and one whose turn Daniel interrupted stops counting as
+# working. In parallel, as each takes a few process starts.
+while IFS=$'\t' read -r pane state; do
+  if [[ $state =~ ^(working|needs|draft|review)$ ]]; then
+    TMUX_PANE=$pane claude-agent-state-hook refresh </dev/null &
   fi
-done
+done < <(tmux list-windows -a -F "#{pane_id}	#{@claude-state}")
+wait
 
 # Rank, glyph and color (ANSI) per @claude-state. Windows without Claude
 # get a dash and come after the Claude ones, and sessions still
@@ -21,7 +23,7 @@ windows=$(tmux list-windows -a -F "#{@claude-state}	#{session_name}	#{window_ind
       rank["needs"] = 1;    glyph["needs"] = "●";    color["needs"] = "33"
       rank["asking"] = 1;   glyph["asking"] = "●";   color["asking"] = "33"
       rank["draft"] = 2;    glyph["draft"] = "◆";    color["draft"] = "36"
-      rank["finished"] = 3; glyph["finished"] = "●"; color["finished"] = "39"
+      rank["finished"] = 3; glyph["finished"] = "◆"; color["finished"] = "39"
       rank["review"] = 4;   glyph["review"] = "◇";   color["review"] = "32"
       rank["waiting"] = 5;  glyph["waiting"] = "◷";  color["waiting"] = "90"
       rank["idle"] = 6;     glyph["idle"] = "○";     color["idle"] = "90"

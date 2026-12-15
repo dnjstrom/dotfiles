@@ -7,8 +7,8 @@
 #             dialog for it was answered
 #   stop      Stop: the turn ended
 #   end       SessionEnd: Claude exited
-#   refresh   no hook: the Cmd+K picker runs it on needs, draft and review
-#             windows before listing them, with no input
+#   refresh   no hook: the Cmd+K picker runs it on working, needs, draft and
+#             review windows before listing them, with no input
 #
 # The state is the window's @claude-state option, with a line of context in
 # @claude-note:
@@ -36,6 +36,10 @@
 # before then. So needs also clears when the transcript shows Daniel's message
 # queued or delivered after the flag: checked after each tool, at the turn's
 # end, and by the picker.
+#
+# Interrupting a turn (Esc) doesn't fire Stop, so the picker also ends a
+# working state whose transcript shows the turn's interruption, as Stop would,
+# except that Daniel interrupted it so has seen it.
 #
 # Only interactive sessions (entrypoint cli) mark their window: a `claude -p`
 # run from a session's shell, like the supervisor's Slack poll
@@ -148,6 +152,23 @@ replied() {
     | length > 0' >/dev/null
 }
 
+# Whether Daniel interrupted the turn that started at @claude-turn-since: the
+# transcript's last message is the interruption marker, logged after it.
+interrupted() {
+  local transcript since
+  transcript=$(transcript)
+  since=$(state turn-since)
+  if [ -z "$since" ] || [ ! -f "$transcript" ]; then
+    return 1
+  fi
+  tail -n 50 "$transcript" | jq -R -n -e --argjson since "$since" '
+    [inputs | fromjson? // empty | select(.type == "user" or .type == "assistant")]
+    | last // {}
+    | (.message.content | if type == "array" then .[0].text // "" else . // "" end
+        | tostring | startswith("[Request interrupted by user"))
+      and ((.timestamp // "1970-01-01T00:00:00Z") | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) > $since' >/dev/null
+}
+
 looked_at() {
   [ "$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}')" = "$(tmux display-message -p '#{window_id}')" ]
 }
@@ -159,6 +180,8 @@ ring_bell() {
 case "$1" in
   prompt)
     set_state working ""
+    tmux set-option -w -t "$TMUX_PANE" @claude-turn-since "$(date +%s)"
+    transcript >/dev/null
     log_event running
     ;;
   asking)
@@ -191,6 +214,12 @@ case "$1" in
     ;;
   refresh)
     case "$(state state)" in
+      working)
+        if interrupted; then
+          IFS=$'\t' read -r wait prs < <(pr_wait) || true
+          set_pr_wait "${wait:-}" "${prs:-}"
+        fi
+        ;;
       needs)
         if replied; then
           set_state working ""
@@ -244,6 +273,7 @@ case "$1" in
     tmux set-option -wu -t "$TMUX_PANE" @claude-note
     tmux set-option -wu -t "$TMUX_PANE" @claude-asker
     tmux set-option -wu -t "$TMUX_PANE" @claude-needs-since
+    tmux set-option -wu -t "$TMUX_PANE" @claude-turn-since
     tmux set-option -wu -t "$TMUX_PANE" @claude-transcript
     ;;
 esac
