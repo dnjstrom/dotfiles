@@ -7,19 +7,27 @@
 #             dialog for it was answered
 #   stop      Stop: the turn ended
 #   end       SessionEnd: Claude exited
-#   refresh   no hook: the Cmd+K picker runs it on needs windows before
-#             listing them, with no input
+#   refresh   no hook: the Cmd+K picker runs it on needs, draft and review
+#             windows before listing them, with no input
 #
 # The state is the window's @claude-state option, with a line of context in
 # @claude-note:
 #   working   a turn is running
 #   asking    a permission or question dialog waits for Daniel
 #   needs     the session ran needs-daniel this turn (claude/needs-daniel.sh)
+#   draft     the turn ended and a PR the session opened is still a draft,
+#             so it waits for Daniel's review rather than on anything else
+#   review    the turn ended and the session's PRs are out of draft but not
+#             yet approved, so they wait for other reviewers
 #   waiting   the turn ended, but background tasks or scheduled wakeups will
 #             resume it
 #   finished  the turn ended with nothing pending
 #   idle      Daniel has looked at the window since (tmux.conf's focus hook
 #             turns finished into idle)
+#
+# draft outranks review, and both outrank waiting, finished and idle. They
+# stay until the session's PRs move on: drafts marked ready, PRs approved,
+# merged or closed.
 #
 # asking and needs stay until Daniel answers the dialog or writes in the
 # session, so looking at a window doesn't clear them. A message Daniel sends
@@ -28,8 +36,13 @@
 # before then. So needs also clears when the transcript shows Daniel's message
 # queued or delivered after the flag: checked after each tool, at the turn's
 # end, and by the picker.
+#
+# Only interactive sessions (entrypoint cli) mark their window: a `claude -p`
+# run from a session's shell, like the supervisor's Slack poll
+# (claude/skills/supervisor/scripts/slack-poll.sh), inherits the pane but
+# reports sdk-cli, and would otherwise clear the window's state on exit.
 
-if [ -z "${TMUX_PANE:-}" ]; then
+if [ -z "${TMUX_PANE:-}" ] || [ "${CLAUDE_CODE_ENTRYPOINT:-cli}" != cli ]; then
   exit 0
 fi
 
@@ -60,6 +73,60 @@ set_state() {
   tmux set-option -w -t "$TMUX_PANE" @claude-note "${2//$'\t'/ }"
 }
 
+# The session's transcript, remembered for the hooks and roles whose input
+# lacks it.
+transcript() {
+  local path
+  path=$(jq -r '.transcript_path // empty' <<<"$input")
+  if [ -n "$path" ]; then
+    tmux set-option -w -t "$TMUX_PANE" @claude-transcript "$path"
+    echo "$path"
+  else
+    state transcript
+  fi
+}
+
+# What the PRs the session opened (the transcript's pr-link entries) wait for,
+# as "<state>\t<PRs>": draft while any is an open draft, else review while any
+# is open and not yet approved, with those PRs as "<repo>#<number> <title>"
+# joined by "; ". Prints nothing when none waits. Their state comes from the
+# supervisor's record of Daniel's PRs (claude/skills/supervisor/scripts/prs.sh,
+# polled every 90 s). Sessions open every PR as a draft, so one it hasn't
+# recorded yet counts as a draft for its first hour.
+pr_wait() {
+  local transcript prs
+  transcript=$(transcript)
+  prs="${XDG_STATE_HOME:-$HOME/.local/state}/claude-supervisor/prs.json"
+  if [ ! -f "$transcript" ]; then
+    return 0
+  fi
+  { grep -F '"type":"pr-link"' "$transcript" || true; } |
+    jq -r -s --argjson prs "$(cat "$prs" 2>/dev/null || echo '{}')" '
+      [group_by(.prUrl)[] | max_by(.timestamp) as $link | $prs[$link.prUrl] as $pr
+        | {
+            state: (if $pr == null then
+                (if ($link.timestamp | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) > now - 3600
+                  then "draft" else null end)
+              elif $pr.state != "OPEN" then null
+              elif $pr.draft then "draft"
+              elif $pr.decision != "APPROVED" then "review"
+              else null end),
+            name: "\($link.prRepository | sub(".*/"; ""))#\($link.prNumber)\(if $pr then " \($pr.title)" else "" end)"
+          }]
+      | (map(select(.state == "draft")) | select(length > 0))
+        // (map(select(.state == "review")) | select(length > 0))
+      | "\(.[0].state)\t\(map(.name) | join("; "))"'
+}
+
+# Sets the state pr_wait found, or idle when the PRs no longer wait.
+set_pr_wait() {
+  case "$1" in
+    draft) set_state draft "draft to review: $2" ;;
+    review) set_state review "in review: $2" ;;
+    *) set_state idle "" ;;
+  esac
+}
+
 # Whether Daniel wrote in the session after needs-daniel flagged it. The
 # transcript logs a message sent mid-turn as a queue-operation twice: enqueue
 # when it's sent, remove when the session reads it. Other queued input (task
@@ -67,12 +134,7 @@ set_state() {
 # tail is read: a reply is among its last lines.
 replied() {
   local transcript since
-  transcript=$(jq -r '.transcript_path // empty' <<<"$input")
-  if [ -n "$transcript" ]; then
-    tmux set-option -w -t "$TMUX_PANE" @claude-transcript "$transcript"
-  else
-    transcript=$(state transcript)
-  fi
+  transcript=$(transcript)
   since=$(state needs-since)
   if [ -z "$since" ] || [ ! -f "$transcript" ]; then
     return 1
@@ -128,9 +190,19 @@ case "$1" in
     esac
     ;;
   refresh)
-    if [ "$(state state)" = needs ] && replied; then
-      set_state working ""
-    fi
+    case "$(state state)" in
+      needs)
+        if replied; then
+          set_state working ""
+        fi
+        ;;
+      draft | review)
+        IFS=$'\t' read -r wait prs < <(pr_wait) || true
+        if [ "${wait:-}" != "$(state state)" ]; then
+          set_pr_wait "${wait:-}" "${prs:-}"
+        fi
+        ;;
+    esac
     ;;
   stop)
     if [ "$(agent)" != main ]; then
@@ -149,6 +221,11 @@ case "$1" in
       [(.background_tasks // [])[] | .description // .type]
       + [(.session_crons // [])[] | "scheduled wakeup"]
       | join("; ")' <<<"$input")
+    IFS=$'\t' read -r wait prs < <(pr_wait) || true
+    if [ -n "${wait:-}" ]; then
+      set_pr_wait "$wait" "$prs"
+      exit 0
+    fi
     if [ -n "$pending" ]; then
       set_state waiting "waiting: $pending"
       exit 0

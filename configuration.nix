@@ -757,10 +757,11 @@ in
           refreshInterval = 60;
         };
         # claude/agent-state-hook.sh keeps each Claude window's attention
-        # state (working, asking, needs, waiting, finished) for the tmux tab
-        # colors and the Cmd+K window picker, rings the bell only when a
-        # window needs Daniel, and logs turns for the supervisor's watcher
-        # (claude/skills/supervisor/scripts/watch.sh). PreToolUse on
+        # state (working, asking, needs, draft, review, waiting, finished)
+        # for the tmux tab colors and the Cmd+K window picker, rings the
+        # bell only when a window needs Daniel, and logs turns for the
+        # supervisor's watcher (claude/skills/supervisor/scripts/watch.sh).
+        # PreToolUse on
         # AskUserQuestion flags its question dialog like PermissionRequest
         # flags permission ones, and PostToolUse(Failure) clears the flag
         # once the tool behind the dialog has run, and needs-daniel's flag
