@@ -23,20 +23,11 @@
 #
 # asking and needs stay until Daniel answers the dialog or writes in the
 # session, so looking at a window doesn't clear them. A message Daniel sends
-# while a turn runs is queued into it without UserPromptSubmit, but the
-# transcript records it at once, so needs also clears when the transcript
-# shows a message newer than the flag: checked after each tool, at the turn's
-# end, and by the picker. Only they ring the
-# bell, so tmux flags the window and Alacritty plays its sound, and only when
-# that window isn't the one Daniel is looking at; there, a finished turn goes
-# straight to idle.
-#
-# The supervisor session's turns are routine ticks: they end idle unless it
-# ran needs-daniel.
-#
-# Every other session's turn starts, dialogs and turn ends are also logged to
-# the supervisor's events.jsonl as running, needs-input and done, which its
-# watcher streams to it (see claude/skills/supervisor/scripts/watch.sh).
+# while a turn runs fires UserPromptSubmit when it's queued, but the session
+# only reads it once its current tool call ends, and may run needs-daniel
+# before then. So needs also clears when the transcript shows Daniel's message
+# queued or delivered after the flag: checked after each tool, at the turn's
+# end, and by the picker.
 
 if [ -z "${TMUX_PANE:-}" ]; then
   exit 0
@@ -69,10 +60,11 @@ set_state() {
   tmux set-option -w -t "$TMUX_PANE" @claude-note "${2//$'\t'/ }"
 }
 
-# Whether Daniel wrote in the session after needs-daniel flagged it: a prompt,
-# or a message queued mid-turn (a queue-operation enqueue). Other queued input
-# (task notifications, subagent hand-backs) starts with a tag. Only the
-# transcript's tail is read: a reply is among its last lines.
+# Whether Daniel wrote in the session after needs-daniel flagged it. The
+# transcript logs a message sent mid-turn as a queue-operation twice: enqueue
+# when it's sent, remove when the session reads it. Other queued input (task
+# notifications, subagent hand-backs) starts with a tag. Only the transcript's
+# tail is read: a reply is among its last lines.
 replied() {
   local transcript since
   transcript=$(jq -r '.transcript_path // empty' <<<"$input")
@@ -87,11 +79,8 @@ replied() {
   fi
   tail -n 200 "$transcript" | jq -R -n -e --argjson since "$since" '
     [inputs | fromjson? // empty
-      | select((.type == "queue-operation" and .operation == "enqueue")
-          or (.type == "user" and (.isMeta | not) and (.isCompactSummary | not)))
-      | select((.content // .message.content)
-          | if type == "array" then map(select(.type == "text") | .text) | first else . end
-          | type == "string" and (startswith("<") | not))
+      | select(.type == "queue-operation" and (.operation == "enqueue" or .operation == "remove"))
+      | select(.content | type == "string" and (startswith("<") | not))
       | .timestamp | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601
       | select(. > $since)]
     | length > 0' >/dev/null
