@@ -102,12 +102,14 @@ worth the author's time. Steps 2–4 say where the two differ.
 Three core reviewers always run. Specialists join only when the diff
 touches their area. Decide which ones from the changed files and their
 contents, and tell the user which were triggered and why. Each reviewer
-is briefed with the shared brief, the finding format and its own section
-from [reviewers.md](reviewers.md).
+reads what to check from Demmy's review briefs, the same ones the team's
+automatic reviewer uses, and this harness's additions from
+[reviewers.md](reviewers.md): the shared brief, the finding format and
+its own section.
 
 Scale to the PR. For someone else's small, low-risk change (roughly <50
 changed lines, no shared code, no specialist triggers), review it
-yourself, without agents, against the core checklists in reviewers.md.
+yourself, without agents, against the core briefs (see the top of reviewers.md).
 Otherwise, and always for a self-review, run the reviewers with the
 [workflow](workflow.js): the Workflow tool with `name` `review-pr` (it's
 installed as a saved workflow; a `scriptPath` into this skill is
@@ -121,7 +123,7 @@ refused) and `args`:
   head SHA, in a sentence each, for the refuters.
 - `reviewers`: one `{key, section, agentType}` per chosen reviewer, with
   `section` its heading in reviewers.md and `agentType` the one named
-  below. Above roughly 1,500 changed lines or 30 files (generated files
+  below. A domain reviewer adds `demmy`, its brief's name. Above roughly 1,500 changed lines or 30 files (generated files
   excluded), split the diff-bug reviewer by top-level area: one entry
   per area, with an `extra` naming the area and summarising the whole PR
   in a paragraph. Give the architecture reviewer, in `extra`, what its
@@ -162,6 +164,16 @@ its area, not only when it clearly does.
   the caller passes them or the PR body has them. In PR mode, don't
   start a stack for it: without a running app it reviews the code and
   the PR's screenshots, and says so.
+- **Copy reviewer:** changes to words users read: labels, buttons,
+  headings, errors, empty states, notifications, emails or the messages
+  an agent shows them. Vibe-coded UIs often get these wrong.
+- **Reliability reviewer:** failure handling, retries and timeouts,
+  background jobs and schedules, resource use that grows with data, or
+  logging and alerting on a path customers depend on.
+- **Domain reviewer**, one per triggered brief, named in the entry's
+  `demmy`: `metrics` for how reported numbers (revenue, profit, ROAS,
+  attribution) are calculated, `graphql` for the federated schema, and
+  `agent_prompts` for AI agent instructions, prompts and tools.
 
 ### CI bot (self-reviews only)
 
