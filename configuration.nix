@@ -664,13 +664,15 @@ in
         `needs-daniel "<what's needed, in a few words>"`: a decision or
         answer that's Daniel's to give, a sign-in or other step only
         Daniel can take, a blocker you can't get past, or finished work
-        that waits on Daniel's review or go-ahead (a draft PR to review,
-        a deploy to approve). It turns the window yellow and rings when
-        the turn ends, and the text shows in Daniel's window list, e.g.
+        that waits on Daniel's go-ahead (a deploy to approve). It turns
+        the window yellow and rings when the turn ends, and the text
+        shows in Daniel's window list, e.g.
         `needs-daniel "decide: merge #125 alone?"`. Don't run it for
         progress, reports that need nothing, or waits on CI, reviewers or
-        background work. Permission and question dialogs flag the window
-        on their own.
+        background work. Don't run it either when all that's left is
+        reviewing draft PRs the session opened: the window then shows
+        "draft" on its own, and `needs-daniel` would override that.
+        Permission and question dialogs flag the window on their own.
 
         # Worklist and knowledge base
 
