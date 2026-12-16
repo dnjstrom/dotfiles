@@ -84,6 +84,11 @@ checks (`nix flake check`).
   - `drata/` — `drata-agent-watchdog.sh`, the launchd user agent
     (`launchd.user.agents.drata-agent`) that relaunches the Drata Agent and
     saves diagnostics to `~/Library/Logs/drata-agent-watchdog/` when it stops.
+  - `hotspot/` — `hotspot-rejoin.sh`, the launchd user agent
+    (`launchd.user.agents.hotspot-rejoin`) that restarts Wi-Fi while the Mac
+    is offline shortly after leaving the iPhone's Personal Hotspot, so macOS
+    rejoins it as soon as the phone has coverage again; logs to
+    `~/Library/Logs/hotspot-rejoin.log`.
   - `zsh/` — `zshrc`, inlined via `builtins.readFile` into `programs.zsh`.
   - `git/` — `gitconfig`, referenced via `programs.git.includes`.
 

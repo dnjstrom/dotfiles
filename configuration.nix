@@ -163,6 +163,24 @@ in
     StartInterval = 60;
   };
 
+  # Rejoins the iPhone's Personal Hotspot soon after the phone regains
+  # coverage, rather than on macOS's auto-join backoff of up to 8 minutes
+  # (hotspot/hotspot-rejoin.sh). Logs each Wi-Fi restart.
+  launchd.user.agents.hotspot-rejoin.serviceConfig = {
+    ProgramArguments = [
+      "${
+        pkgs.writeShellApplication {
+          name = "hotspot-rejoin";
+          text = builtins.readFile ./hotspot/hotspot-rejoin.sh;
+        }
+      }/bin/hotspot-rejoin"
+    ];
+    RunAtLoad = true;
+    KeepAlive = true;
+    StandardOutPath = "/Users/daniel/Library/Logs/hotspot-rejoin.log";
+    StandardErrorPath = "/Users/daniel/Library/Logs/hotspot-rejoin.log";
+  };
+
   # Snapshots every tmux window and the Claude session in it each minute
   # (claude/session_snapshot.py), so the supervisor can resume them after a
   # restart or crash. PATH reaches the same tmux and claude as the shell.
