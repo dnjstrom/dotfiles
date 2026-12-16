@@ -622,6 +622,22 @@ in
         included, ask Daniel first, listing them. The `supervisor`
         skill's "Landing a PR" has the full checks.
 
+        The `supervisor` session watches Daniel's demaai PRs during
+        his hours (weekdays 07–17) and messages the session that
+        opened each one (or its `pr <repo>#<n>` window) about every
+        change: reviews, comments and unresolved threads, CI
+        finishing, conflicts with the base, approval, `ready to
+        merge` (which already waits for the Claude review bot) and
+        the merge. On a ready PR its message also says what to do
+        next: address the comments, or merge and deploy. So don't
+        start background shells, `Monitor`s, crons or `/loop`s that
+        poll a PR for others' activity; end the turn and act on the
+        supervisor's message when it comes. Changes outside those
+        hours reach you once the supervisor runs again. Watching CI
+        after your own push stays yours, as part of verifying it.
+        A merge or deploy handed to the supervisor gets a reply when
+        it starts and when it ends, so don't poll for that either.
+
         # Machine and Claude setup
 
         `~/dotfiles` (nix-darwin and home-manager; see its AGENTS.md)

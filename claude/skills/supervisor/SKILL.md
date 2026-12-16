@@ -244,7 +244,11 @@ consuming anything). Find the PR's owning session: the one that opened
 it (its `prs` in step 1), or else the session in a window named
 `pr <repo>#<n>`. Pass every change to it with `SendMessage` (reviews,
 comments, approvals, failed CI, conflicts, merges), so its pane shows
-where the PR stands, and report them in the digest as well.
+where the PR stands, and report them in the digest as well. Sessions
+are told to rely on these messages rather than watch their PRs
+themselves (Daniel's global instructions, "Pull requests"), so pass
+on every change, drafts' included, with its first line
+self-contained.
 
 - **New review, unresolved threads or comments** on a ready PR: ask
   the owning session, when idle, to address them with the
