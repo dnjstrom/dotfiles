@@ -132,16 +132,21 @@ class States(unittest.TestCase):
                   declared={"state": "waiting", "note": "CI", "at": T + 30})
         self.assertEqual(state(f), "idle")
 
-    def test_unsent_beats_everything_but_needs(self):
+    def test_working_beats_everything_but_needs(self):
+        # A running turn read as an idle draft or as unsent text.
         f = facts(turn={"startedAt": T}, unsent="yes, commit it",
                   pr_wait=("draft", "x"))
-        self.assertEqual(ws.derive(f, NOW),
-                         ("unsent", "unsent: yes, commit it", None))
+        self.assertEqual(ws.derive(f, NOW), ("working", "", None))
         f["dialog"] = {"at": T + 5, "agent": "main", "note": "q"}
         self.assertEqual(state(f), "needs")
 
+    def test_unsent_beats_the_rest(self):
+        f = facts(turn=ended(), unsent="yes, commit it", pr_wait=("draft", "x"))
+        self.assertEqual(ws.derive(f, NOW),
+                         ("unsent", "unsent: yes, commit it", None))
+
     def test_precedence(self):
-        # needs > unsent > draft > finished > review > waiting > idle > working
+        # needs > working > unsent > draft > finished > review > waiting > idle
         f = facts(turn=ended(), pr_wait=("review", "x"))
         self.assertEqual(state(f), "finished")
         f["seen_at"] = NOW
@@ -149,7 +154,7 @@ class States(unittest.TestCase):
         f = facts(turn=ended(), pr_wait=("draft", "x"))
         self.assertEqual(state(f), "draft")
         f = facts(turn={"startedAt": T}, pr_wait=("draft", "x"))
-        self.assertEqual(state(f), "draft")  # mid-turn too
+        self.assertEqual(state(f), "working")
         f = facts(turn=ended(), seen_at=NOW, pr_wait=("review", "x"),
                   declared={"state": "waiting", "note": "CI", "at": T + 30})
         self.assertEqual(state(f), "review")
@@ -432,7 +437,7 @@ class Refresh(unittest.TestCase):
         if args[0] == "list-panes":
             o = self.options
             return (f"@1\t%1\t/dev/ttys001\t{self.pane_session}\t{o['seen']}"
-                    f"\t{o['state']}\t{o['note']}\t{self.needs_since}\n")
+                    f"\t{o['state']}\t{self.needs_since}\t{o['note']}\n")
         if args[0] == "list-clients":
             return self.client_window + "\n"
         if args[0] == "set-option" and "-w" in args:
@@ -550,6 +555,19 @@ class Refresh(unittest.TestCase):
         open(path, "w").close()
         ws.refresh(None, at + 120)
         self.assertEqual(self.options["state"], "idle")
+
+    def test_multi_line_note_is_one_line(self):
+        # The picker reads a line per window: a line break listed strays.
+        # A note written before broke over lines too, and refresh's own
+        # reading of the panes.
+        self.write_harness("idle", T)
+        self.options.update(state="needs", note="old:\n- x\n- y")
+        ws.write_fact("s", "turn", ended())
+        ws.write_fact("s", "declared", {"state": "needs", "at": T + 30,
+                                        "note": "question:\n- a\n- b\tc"})
+        ws.refresh("%1", T + 120)
+        self.assertEqual((self.options["state"], self.options["note"]),
+                         ("needs", "question: - a - b c"))
 
     def test_pr_link_in_the_transcript_shows_draft(self):
         path = os.path.join(self.dir.name, "t.jsonl")

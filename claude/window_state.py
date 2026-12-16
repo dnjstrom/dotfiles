@@ -23,16 +23,17 @@ minute, so a missed event or a stale hook corrects itself.
   seen       Daniel looked at the window since the turn ended: the tmux
              focus hooks and derive set the window's @claude-seen-at
 
-States, first match wins (Cmd+K lists them in this order, working last):
+States, first match wins (Cmd+K lists them in this order, but working
+last, as it needs nothing from Daniel until the turn ends):
   needs     a dialog waits for Daniel, or the session declared needs and he
             hasn't replied
+  working   a turn is running
   unsent    the input box holds text Daniel typed but didn't send
   draft     a PR the session opened is still a draft, for Daniel to review
   finished  the turn ended and Daniel hasn't looked since
   review    the session's PRs are open, waiting for other reviewers
   waiting   the turn ended and the session declared what it waits for
   idle      nothing pending; "new session" before the first prompt
-  working   a turn is running
 
 Facts live in ~/.local/state/claude-window-state/<session id>/, each file
 written by its owner only, all under one lock, so they survive a restart and
@@ -74,8 +75,8 @@ TAIL_BYTES = 512 * 1024
 TIMEOUT = 5
 
 # First match wins when several panes share a window.
-ORDER = ["needs", "unsent", "draft", "finished", "review", "waiting", "idle",
-         "working"]
+ORDER = ["needs", "working", "unsent", "draft", "finished", "review",
+         "waiting", "idle"]
 INTERRUPTED = "[Request interrupted by user"
 ESCAPE = re.compile(r"\x1b\[([0-9;]*)m")
 
@@ -364,11 +365,13 @@ def derive(facts, now):
         return "needs", f"waiting for {waiting_for}", None
     if declared_state == "needs" and turn_over:
         return "needs", declared.get("note", ""), f"declared:{declared['at']}"
+    if not turn_over:
+        return "working", "", None
     if facts.get("unsent"):
         return "unsent", f"unsent: {facts['unsent']}", None
 
     if facts.get("supervisor"):
-        return ("idle" if turn_over else "working"), "", None
+        return "idle", "", None
 
     wait = facts.get("pr_wait")
     if wait and wait[0] == "draft":
@@ -383,17 +386,15 @@ def derive(facts, now):
             or (facts.get("seen_at") or 0) >= int(ended)
             or facts.get("interrupted"))
     fresh = new_session(harness, turn)
-    if turn_over and not seen and declared_state != "waiting" and not fresh:
+    if not seen and declared_state != "waiting" and not fresh:
         return "finished", turn.get("lastLine", ""), None
     if wait:
         return "review", f"in review: {wait[1]}", None
-    if turn_over and declared_state == "waiting":
+    if declared_state == "waiting":
         return "waiting", f"waiting: {declared.get('note', '')}", None
-    if turn_over:
-        if fresh:
-            return "idle", "new session", None
-        return "idle", turn.get("lastLine", ""), None
-    return "working", "", None
+    if fresh:
+        return "idle", "new session", None
+    return "idle", turn.get("lastLine", ""), None
 
 
 def stop_guard(hook_input, facts):
@@ -615,12 +616,15 @@ def refresh(only_pane=None, now=None):
     only_pane's window, and writes it where tmux and the supervisor read it.
     Windows whose Claude sessions all ended lose their state."""
     now = now or time.time()
-    rows = [line.split("\t") for line in tmux(
+    # The note comes last: one that broke over lines, as notes did before
+    # refresh joined them into one, leaves its row whole, and the lines
+    # after it, with fewer fields, are skipped.
+    rows = [row for row in (line.split("\t") for line in tmux(
         "list-panes", "-a", "-F",
         "#{window_id}\t#{pane_id}\t#{pane_tty}\t#{@claude-session}"
-        "\t#{@claude-seen-at}\t#{@claude-state}\t#{@claude-note}"
-        "\t#{@claude-needs-since}"
-    ).splitlines()]
+        "\t#{@claude-seen-at}\t#{@claude-state}\t#{@claude-needs-since}"
+        "\t#{@claude-note}"
+    ).splitlines()) if len(row) == 8]
     if only_pane:
         window = next((r[0] for r in rows if r[1] == only_pane), None)
         rows = [r for r in rows if r[0] == window]
@@ -628,8 +632,8 @@ def refresh(only_pane=None, now=None):
     harness = read_harness()
     prs = read_prs()
     claude = {}
-    for window, pane, tty, pane_session, seen_at, state, note, needs_since in (
-            r for r in rows if len(r) == 8):
+    for (window, pane, tty, pane_session, seen_at, state, needs_since,
+         note) in rows:
         # The session the hooks last saw in the pane stands in only when
         # Claude Code's records are missing altogether (a format change):
         # otherwise a session without a live record has exited, even
@@ -646,8 +650,8 @@ def refresh(only_pane=None, now=None):
         claude[pane] = session
     captures = capture_panes(claude)
     windows = {}
-    for window, pane, tty, pane_session, seen_at, state, note, needs_since in (
-            r for r in rows if len(r) == 8):
+    for (window, pane, tty, pane_session, seen_at, state, needs_since,
+         note) in rows:
         entry = windows.setdefault(window, {
             "state": state, "note": note, "seen_at": seen_at, "panes": []})
         session = claude.get(pane)
@@ -681,7 +685,9 @@ def refresh(only_pane=None, now=None):
                     ring_bell(tty)
         state, note = min(((s, n) for _, _, (s, n, _), _ in entry["panes"]),
                           key=lambda sn: ORDER.index(sn[0]))
-        note = note.replace("\t", " ")
+        # One line: the picker reads a line per window, so a note's line
+        # breaks (a multi-line set-state note) would list stray windows.
+        note = " ".join(note.split())
         if window in looked_at:
             tmux("set-option", "-w", "-t", window, "@claude-seen-at",
                  str(int(now)))
