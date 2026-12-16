@@ -15,15 +15,18 @@ let
   # helpers that talk to the server below use the same build.
   inherit (unstable) tmux;
 
-  # Keeps each Claude window's attention state (see its hooks below).
-  agentStateHook = pkgs.writeShellApplication {
-    name = "claude-agent-state-hook";
+  # Each Claude window's attention state (claude/window_state.py), for the
+  # tab colors and Cmd+K: Claude's hooks (see them below) and the set-state
+  # command record facts, and it derives the state from them.
+  windowState = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.claude-window-state;
+  # The hooks' entry, with a fast exit for the hook after every tool call.
+  windowStateHook = pkgs.writeShellApplication {
+    name = "claude-window-state-hook";
     runtimeInputs = [
-      pkgs.coreutils
-      pkgs.jq
       tmux
+      windowState
     ];
-    text = builtins.readFile ./claude/agent-state-hook.sh;
+    text = builtins.readFile ./claude/window-state-hook.sh;
   };
 in
 {
@@ -192,6 +195,21 @@ in
     RunAtLoad = true;
     StartInterval = 60;
     StandardErrorPath = "/Users/daniel/Library/Logs/session-snapshot.log";
+  };
+
+  # Derives every Claude window's attention state each minute
+  # (claude/window_state.py), so PRs that move on GitHub, missed hook events
+  # and sessions running old hooks show the right state without a prompt.
+  launchd.user.agents.claude-window-state.serviceConfig = {
+    ProgramArguments = [
+      "${windowState}/bin/claude-window-state"
+      "refresh"
+      "--all"
+    ];
+    EnvironmentVariables.PATH = "/etc/profiles/per-user/daniel/bin:/usr/bin:/bin";
+    RunAtLoad = true;
+    StartInterval = 60;
+    StandardErrorPath = "/Users/daniel/Library/Logs/claude-window-state.log";
   };
 
   # Machine-level Zsh support. Personal Zsh settings live below.
@@ -379,17 +397,36 @@ in
         runtimeInputs = [ pkgs.gawk ];
         text = builtins.readFile ./claude/touch-id-available.sh;
       })
-      # Flags a Claude session's tmux window as needing Daniel (see its
-      # instructions and claude/agent-state-hook.sh).
+      # A Claude session declares what it waits for (see its instructions
+      # and claude/window_state.py).
+      (pkgs.writeShellApplication {
+        name = "set-state";
+        runtimeInputs = [ windowState ];
+        text = ''exec claude-window-state set "$@"'';
+      })
+      # set-state's predecessor, still in the instructions of sessions
+      # started before it.
       (pkgs.writeShellApplication {
         name = "needs-daniel";
-        runtimeInputs = [ tmux ];
-        text = builtins.readFile ./claude/needs-daniel.sh;
+        runtimeInputs = [ windowState ];
+        text = ''exec claude-window-state set needs "$*"'';
       })
       # `session-snapshot plan`, which the supervisor restores from.
       inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.session-snapshot
       # Run by Claude's hooks from this profile (see them below).
-      agentStateHook
+      windowStateHook
+      # The hook's name before claude-window-state, which sessions started
+      # before it still call. Drop once none of those runs any more.
+      (pkgs.writeShellApplication {
+        name = "claude-agent-state-hook";
+        runtimeInputs = [ windowStateHook ];
+        text = ''
+          if [ "''${1:-}" = refresh ]; then
+            exit 0
+          fi
+          exec claude-window-state-hook "$@"
+        '';
+      })
     ];
 
     # redis-server refuses to start if its data dir doesn't exist;
@@ -673,22 +710,27 @@ in
 
         # Asking for Daniel's attention
 
-        Daniel runs many sessions, one per tmux window, and a window
-        only calls for attention when it needs Daniel. A turn that ends
-        quietly marks its window finished, without a bell. So before
-        ending a turn that can't go further without Daniel, run
-        `needs-daniel "<what's needed, in a few words>"`: a decision or
-        answer that's Daniel's to give, a sign-in or other step only
-        Daniel can take, a blocker you can't get past, or finished work
-        that waits on Daniel's go-ahead (a deploy to approve). It turns
-        the window yellow and rings when the turn ends, and the text
-        shows in Daniel's window list, e.g.
-        `needs-daniel "decide: merge #125 alone?"`. Don't run it for
-        progress, reports that need nothing, or waits on CI, reviewers or
-        background work. Don't run it either when all that's left is
-        reviewing draft PRs the session opened: the window then shows
-        "draft" on its own, and `needs-daniel` would override that.
-        Permission and question dialogs flag the window on their own.
+        Daniel runs many sessions, one per tmux window, and sorts them
+        by what each needs from him. Dialogs, draft PRs, PRs in review
+        and finished turns show on their own. Before ending a turn, say
+        what else it waits for with `set-state`; it holds until the
+        next prompt:
+        - `set-state needs "<what's needed, in a few words>"` when the
+          session can't go further without Daniel: a decision or answer
+          that's his to give, including a question asked in the reply, a
+          sign-in or other step only he can take, a blocker you can't get
+          past, or a go-ahead (a deploy to approve). The window turns
+          yellow and rings, e.g. `set-state needs "decide: merge #125
+          alone?"`. Not when all that's left is reviewing draft PRs the
+          session opened: those show as "draft" on their own.
+        - `set-state waiting "<what for>"` when the session waits on
+          something that will resume it (CI, a review loop, a Monitor,
+          a scheduled wakeup) and Daniel has nothing to do meanwhile.
+        - `set-state done` otherwise, when a reply ends with a question
+          that doesn't block, e.g. an offer of optional extra work.
+        Run it from the session itself, never from a subagent. A turn
+        that ends with a question and no set-state is held back once to
+        ask.
 
         # Worklist and knowledge base
 
@@ -730,11 +772,12 @@ in
         # Daniel's ready PRs merge without his go-ahead (Pull requests,
         # above); the merge script refuses unless every PR it merges is
         # approved, ready, green and reviewed by the Claude review bot.
-        # needs-daniel only marks the session's own tmux window.
+        # set-state and needs-daniel only mark the session's own window.
         permissions.allow = [
           "Workflow(review-pr)"
           "Workflow(retro)"
           "Bash(open -a Firefox:*)"
+          "Bash(set-state:*)"
           "Bash(needs-daniel:*)"
           "Bash(bash ~/.claude/skills/supervisor/scripts/merge-pr.sh:*)"
         ];
@@ -794,17 +837,16 @@ in
           }/bin/claude-statusline";
           refreshInterval = 60;
         };
-        # claude/agent-state-hook.sh keeps each Claude window's attention
-        # state (working, asking, needs, draft, review, waiting, finished)
-        # for the tmux tab colors and the Cmd+K window picker, rings the
-        # bell only when a window needs Daniel, and logs turns for the
+        # claude-window-state (claude/window_state.py) records each turn,
+        # dialog and session start and end, derives the window's attention
+        # state for the tmux tab colors and the Cmd+K window picker, rings
+        # the bell when a window needs Daniel, and logs turns for the
         # supervisor's watcher (claude/skills/supervisor/scripts/watch.sh).
-        # PreToolUse on
-        # AskUserQuestion flags its question dialog like PermissionRequest
-        # flags permission ones, and PostToolUse(Failure) clears the flag
-        # once the tool behind the dialog has run, and needs-daniel's flag
-        # once the transcript shows Daniel replied, even mid-turn.
-        # SessionStart puts an index of the notes
+        # PreToolUse on AskUserQuestion records its question dialog like
+        # PermissionRequest records permission ones, and
+        # PostToolUse(Failure) marks it answered once the tool behind it
+        # has run. Stop holds a turn back once when it ends with a question
+        # and no set-state. SessionStart also puts an index of the notes
         # vault into context (claude/notes-index.sh). PreToolUse on Bash
         # refuses pkill/pgrep calls that macOS's BSD versions would read as
         # extra patterns (claude/pkill_guard.py).
@@ -826,7 +868,7 @@ in
               hooks = [
                 {
                   type = "command";
-                  command = "/etc/profiles/per-user/daniel/bin/claude-agent-state-hook ${state}";
+                  command = "/etc/profiles/per-user/daniel/bin/claude-window-state-hook ${state}";
                 }
               ];
             };
@@ -851,6 +893,7 @@ in
               }
             ];
             SessionStart = [
+              (hook "start")
               {
                 hooks = [
                   {
@@ -1008,7 +1051,7 @@ in
       pkgs.writeShellApplication {
         name = "tmux-window-picker";
         runtimeInputs = [
-          agentStateHook
+          windowState
           pkgs.coreutils
           pkgs.fzf
           pkgs.gawk

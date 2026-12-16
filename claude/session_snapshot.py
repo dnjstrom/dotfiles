@@ -130,13 +130,18 @@ def resume_prompt(claude, taken_at):
         "This session stopped in a restart or crash and has just been "
         f"resumed (last seen running at {when}). Background shells, "
         "Monitors, cron jobs and dex stacks from before are gone.")
+    # This prompt retires what the session declared with set-state before.
+    declare = (
+        " Before ending the turn, run set-state again if it still waits:"
+        " `set-state needs` on Daniel, `set-state waiting` on anything"
+        " else.")
     if claude["status"] != "idle":
         return prompt + (
             " You were mid-turn: re-check where you were, restart whatever"
-            " you need, and continue.")
+            " you need, and continue.") + declare
     return prompt + (
         " If you were waiting on one of them, restart it and carry on;"
-        " otherwise reply in one line and wait.")
+        " otherwise reply in one line and wait.") + declare
 
 
 def pane_command(pane, taken_at):

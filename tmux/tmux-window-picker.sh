@@ -1,37 +1,33 @@
 # Cmd+K's window picker (see tmux.conf): every window in every session,
 # those that need Daniel first, each with its Claude session's state and note
-# (claude/agent-state-hook.sh) and a preview of its active pane.
+# (claude/window_state.py) and a preview of its active pane.
 
-# A message Daniel sent to a flagged window while its turn runs clears the
-# flag, so the window Daniel just answered isn't listed first, a window
-# whose PRs moved on (drafts marked ready, PRs approved or closed) shows what
-# they wait for now, and one whose turn Daniel interrupted stops counting as
-# working. In parallel, as each takes a few process starts.
-while IFS=$'\t' read -r pane state; do
-  if [[ $state =~ ^(working|needs|draft|review)$ ]]; then
-    TMUX_PANE=$pane claude-agent-state-hook refresh </dev/null &
-  fi
-done < <(tmux list-windows -a -F "#{pane_id}	#{@claude-state}")
-wait
+# Derive every window's state now rather than wait for the minute's refresh,
+# so a window Daniel just answered isn't listed first and one whose PRs
+# moved on shows what they wait for now.
+claude-window-state refresh --all || true
 
-# Rank, glyph and color (ANSI) per @claude-state. Windows without Claude
-# get a dash and come after the Claude ones, and sessions still
-# working come last: they need nothing until their turn ends.
+# Rank, glyph and color (ANSI) per @claude-state, in the order of what
+# Daniel has to do. Windows without Claude get a dash and come after the
+# Claude ones, and sessions still working come last: they need nothing
+# until their turn ends. asking is the dialog state of sessions started
+# before window_state.py.
 windows=$(tmux list-windows -a -F "#{@claude-state}	#{session_name}	#{window_index}	#{window_id}	#{window_name}	#{@claude-note}" |
   awk -F '\t' '
     BEGIN {
       rank["needs"] = 1;    glyph["needs"] = "●";    color["needs"] = "33"
       rank["asking"] = 1;   glyph["asking"] = "●";   color["asking"] = "33"
-      rank["draft"] = 2;    glyph["draft"] = "◆";    color["draft"] = "36"
-      rank["finished"] = 3; glyph["finished"] = "◆"; color["finished"] = "39"
-      rank["review"] = 4;   glyph["review"] = "◇";   color["review"] = "32"
-      rank["waiting"] = 5;  glyph["waiting"] = "◷";  color["waiting"] = "90"
-      rank["idle"] = 6;     glyph["idle"] = "○";     color["idle"] = "90"
-      rank["working"] = 8;  glyph["working"] = "◐";  color["working"] = "34"
+      rank["unsent"] = 2;   glyph["unsent"] = "✎";   color["unsent"] = "33"
+      rank["draft"] = 3;    glyph["draft"] = "◆";    color["draft"] = "36"
+      rank["finished"] = 4; glyph["finished"] = "◆"; color["finished"] = "39"
+      rank["review"] = 5;   glyph["review"] = "◇";   color["review"] = "32"
+      rank["waiting"] = 6;  glyph["waiting"] = "◷";  color["waiting"] = "90"
+      rank["idle"] = 7;     glyph["idle"] = "○";     color["idle"] = "90"
+      rank["working"] = 9;  glyph["working"] = "◐";  color["working"] = "34"
     }
     {
       state = $1
-      r = (state in rank) ? rank[state] : 7
+      r = (state in rank) ? rank[state] : 8
       g = (state in glyph) ? "\033[" color[state] "m" glyph[state] "\033[0m" : "\033[90m–\033[0m"
       # Index within each session for a stable order inside a rank.
       printf "%d\t%s\t%05d\t%s\t%s\t%s %-24s\t\033[90m%s\033[0m\n", \

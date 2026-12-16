@@ -59,10 +59,16 @@ checks (`nix flake check`).
     parallel steps run as Workflow scripts, `workflow.js`, deployed to
     `~/.claude/workflows/` via `home.file` and run by name),
     wired via `programs.claude-code.agents`/`.skills`, plus
-    `agent-state-hook.sh` (each window's attention state for the tab colors
-    and window picker, bell, and supervisor event log),
-    built into the script behind
-    `programs.claude-code.settings.hooks`, as is `notes-index.sh` (the
+    `window_state.py`, the `claude-window-state` command (a flake package)
+    that decides each window's attention state for the tab colors and
+    window picker from facts its hooks, the session's `set-state` command
+    and Claude Code's own session records give it, rings the bell and logs
+    turns for the supervisor; the hooks call it through
+    `window-state-hook.sh`, and the `claude-window-state` launchd agent
+    refreshes every window each minute (its `window_state_test.py` runs as
+    a flake check, or directly with
+    `python3 -m unittest claude/window_state_test.py`), and
+    `programs.claude-code.settings.hooks` builds in `notes-index.sh` (the
     SessionStart hook indexing `~/notes`), `pkill_guard.py`, the
     PreToolUse hook on Bash that refuses pkill/pgrep calls macOS's BSD
     versions would read as extra patterns (built as a flake package; its
@@ -75,8 +81,6 @@ checks (`nix flake check`).
     directly with `python3 -m unittest claude/session_snapshot_test.py`),
     and `statusline.sh`, built into
     the script behind `programs.claude-code.settings.statusLine`, and
-    `needs-daniel.sh`, the `needs-daniel` command in `home.packages` that
-    sessions run to flag their window as needing Daniel, and
     `touch-id-available.sh`, the `touch-id-available` command in
     `home.packages` that Claude's instructions check before running sudo.
   - `ssh/` — `known_hosts`, referenced via `programs.ssh.settings.*

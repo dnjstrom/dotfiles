@@ -139,6 +139,13 @@
             pkgs.writers.writePython3Bin "session-snapshot" { }
               (builtins.readFile ./claude/session_snapshot.py);
 
+          # Each Claude window's attention state, for the Claude Code hooks,
+          # the set-state command, the Cmd+K picker and the
+          # claude-window-state launchd agent in configuration.nix.
+          claude-window-state =
+            pkgs.writers.writePython3Bin "claude-window-state" { }
+              (builtins.readFile ./claude/window_state.py);
+
           # Alacritty's bell command, deployed by configuration.nix.
           play-alert-sound = pkgs.runCommandCC "play-alert-sound" { } ''
             mkdir -p $out/bin
@@ -185,6 +192,18 @@
                 cp ${./claude/session_snapshot.py} session_snapshot.py
                 cp ${./claude/session_snapshot_test.py} session_snapshot_test.py
                 python -m unittest -v session_snapshot_test
+                touch $out
+              '';
+
+          claude-window-state =
+            pkgs.runCommand "claude-window-state-test" { nativeBuildInputs = [ pkgs.python3 ]; }
+              ''
+                cp ${./claude/window_state.py} window_state.py
+                cp ${./claude/window_state_test.py} window_state_test.py
+                python -m unittest -v window_state_test
+                # The deployed build runs and prints its usage.
+                usage=$(${self.packages.${system}.claude-window-state}/bin/claude-window-state 2>&1 || true)
+                grep -q 'claude-window-state hook' <<<"$usage"
                 touch $out
               '';
         };

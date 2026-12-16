@@ -144,6 +144,7 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(inner[7], "s-w")
         self.assertNotIn("--name", inner)
         self.assertIn("otherwise reply in one line", inner[-1])
+        self.assertIn("run set-state again", inner[-1])
         self.assertEqual(shlex.split(steps[2])[-1], "abcd,1x1")
 
     def test_auto_named_window_keeps_automatic_rename(self):

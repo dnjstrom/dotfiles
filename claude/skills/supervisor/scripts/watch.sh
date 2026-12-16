@@ -2,7 +2,7 @@
 # Streams the supervisor's events, one line each, for the Monitor tool:
 #   session {"ts", "event", "sessionId", "pane"}
 #       a session ended its turn ("done") or shows a permission dialog
-#       ("needs-input"), as logged by claude/agent-state-hook.sh
+#       ("needs-input"), as logged by claude/window_state.py
 #   pr {...}           a PR of Daniel's changed (prs.sh, every 90 s)
 #   review {...}       someone requested Daniel's review on GitHub
 #   rereview {...}     the author of a PR Daniel reviewed re-requested his

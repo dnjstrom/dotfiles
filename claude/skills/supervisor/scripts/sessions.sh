@@ -3,8 +3,8 @@
 # machine, other than the supervisor itself: its name, status, what it
 # waits for, its tmux pane and window, minutes since its transcript last
 # changed, its last assistant text (trimmed to its start and end, so both
-# a report's status line and a closing question survive), and the PRs it
-# opened.
+# a report's status line and a closing question survive), the PRs it
+# opened, and its window's attention state and note (claude/window_state.py).
 set -euo pipefail
 
 panes=$(tmux list-panes -a -F '#{pane_pid} #{pane_id} #{window_name}' 2>/dev/null || true)
@@ -43,6 +43,7 @@ claude agents --json | jq -c '.[]' | while read -r session; do
   fi
 
   IFS=$'\t' read -r pane window < <(pane_of "$pid") || true
+  window_state=$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/claude-window-state/$id/state.json" 2>/dev/null || echo '{}')
 
   jq -n -c \
     --argjson s "$session" \
@@ -51,9 +52,11 @@ claude agents --json | jq -c '.[]' | while read -r session; do
     --argjson idle "$idle_minutes" \
     --arg text "$last_text" \
     --argjson prs "$prs" \
+    --argjson ws "$window_state" \
     '{
       name: $s.name, sessionId: $s.sessionId, status: $s.status,
-      waitingFor: $s.waitingFor, cwd: $s.cwd,
+      waitingFor: $s.waitingFor, windowState: $ws.state, note: $ws.note,
+      cwd: $s.cwd,
       pane: ($pane | select(. != "")), window: ($window | select(. != "")),
       unattendedReview: ($s.name // "" | startswith("rv-")),
       unattendedShip: ($s.name // "" | startswith("ship-")),
