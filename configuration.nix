@@ -449,6 +449,17 @@ in
     # session's working and added directories; a saved workflow isn't checked.
     home.file.".claude/workflows/review-pr.js".source = ./claude/skills/review-pr/workflow.js;
     home.file.".claude/workflows/retro.js".source = ./claude/skills/retro/workflow.js;
+    # Daniel's fork of matcra587's Nord port to Claude's theme tokens (its
+    # plugins/nord/README.md lists the changes), picked by settings.theme
+    # below.
+    home.file.".claude/themes/nord.json".source = "${
+      pkgs.fetchFromGitHub {
+        owner = "dnjstrom";
+        repo = "claude-themes";
+        rev = "63577e30150cc11fce5b608196c4c06873205922";
+        hash = "sha256-hyqvwXjpenRrLoZ40VGHPWvzs8Wjcow0WdkagWKeiAk=";
+      }
+    }/plugins/nord/themes/nord.json";
     programs.claude-code = {
       enable = true;
       package = unstable.claude-code;
@@ -756,9 +767,12 @@ in
           vault is for what is being worked on and what was learned.
       '';
       settings = {
-        # The terminal's 16 colours, so Alacritty's Nord palette applies;
-        # the other themes hard-code RGB colours.
-        theme = "dark-ansi";
+        # Nord, from ~/.claude/themes/nord.json (home.file above).
+        theme = "custom:nord";
+        # Claude drops to 256 colours inside tmux unless told otherwise,
+        # which blurs the theme's exact Nord colours; tmux.conf already
+        # passes RGB through to Alacritty.
+        env.CLAUDE_CODE_TMUX_TRUECOLOR = "1";
         # No Co-Authored-By trailer on commits or "Generated with Claude
         # Code" line on PRs.
         attribution = {
