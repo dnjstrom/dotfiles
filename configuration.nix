@@ -693,13 +693,12 @@ in
           the bottom of a GitHub stack. A clean merge of `main` into a
           PR based on it keeps it, and GitHub's own rebase after a
           stack merge usually does. So don't push to approved PRs
-          without need:
-          a PR may stay behind its base (no demaai repo requires
-          up-to-date branches), and a lower PR's fix isn't carried up
-          into approved PRs above it; landing the stack up to the
-          fixed PR lets GitHub's rebase do that. Take base changes in
-          once, right before landing, unless a conflict or a fix the
-          PR needs forces it sooner.
+          without need: a PR may stay behind its base (no demaai repo
+          requires up-to-date branches), and a lower PR's fix isn't
+          carried up into approved PRs above it; landing the stack up
+          to the fixed PR lets GitHub's rebase do that. Take base
+          changes in once, right before landing, unless a conflict or
+          a fix the PR needs forces it sooner.
         - Rebasing is fine; so is merging the base in. Rebase
           unpushed commits freely, but a rebase of pushed ones needs
           a force-push, which also moves review comments' anchors
