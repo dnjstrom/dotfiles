@@ -9,7 +9,8 @@ minute, so a missed event or a stale hook corrects itself.
   activity   Claude Code's own record, ~/.claude/sessions/<pid>.json:
              status busy, idle, shell (idle with background shells) or
              waiting (a dialog), and the tmux pane. The hooks' facts below
-             also mark activity; the newer signal wins.
+             also mark activity; the newer signal wins, but a turn that
+             ended while Claude Code stays busy runs background agents
   turn       hooks: when the turn started and ended, its last line, the
              transcript (turn.json)
   dialog     hooks: a permission or question dialog and when its tool ran
@@ -27,9 +28,10 @@ States, first match wins (Cmd+K lists them in this order, but working
 last, as it needs nothing from Daniel until the turn ends):
   needs     a dialog waits for Daniel, or the session declared needs and he
             hasn't replied
-  working   a turn is running
+  working   a turn is running, or background agents the turn started
   unsent    the input box holds text Daniel typed but didn't send
-  draft     a PR the session opened is still a draft, for Daniel to review
+  draft     a PR the session opened is still a draft, for Daniel to review,
+            unless the session declared waiting: it isn't done with it yet
   finished  the turn ended and Daniel hasn't looked since
   review    the session's PRs are open, waiting for other reviewers
   waiting   the turn ended and the session declared what it waits for
@@ -73,6 +75,9 @@ PRUNE_SECONDS = 30 * 24 * 3600
 UNKNOWN_PR_DRAFT_SECONDS = 3600
 TAIL_BYTES = 512 * 1024
 TIMEOUT = 5
+# Claude Code records idle well under a second after Stop; busy for longer
+# means background agents still run.
+HARNESS_LAG_SECONDS = 10
 
 # First match wins when several panes share a window.
 ORDER = ["needs", "working", "unsent", "draft", "finished", "review",
@@ -122,13 +127,19 @@ def hook_activity(turn, dialog):
     return max(signals, key=lambda s: s[1])
 
 
-def activity_of(harness, turn, dialog):
+def activity_of(harness, turn, dialog, now):
     """(activity, since): the newer of the harness's and the hooks' signal,
     the hooks' on a tie, as a hook's own event may not be in the harness
-    file yet. A session with neither is a new one, idle."""
+    file yet. A session with neither is a new one, idle. A turn that ended
+    while the harness stays busy past its lag is background: Claude Code
+    records idle a moment after Stop, but not while background agents or
+    workflows run (background shells read shell, idle)."""
     hook = hook_activity(turn, dialog)
     record = harness_activity(harness)
     if hook and (not record or hook[1] >= record[1]):
+        if (hook[0] == "idle" and record and record[0] == "busy"
+                and now - hook[1] > HARNESS_LAG_SECONDS):
+            return "background", hook[1]
         return hook
     return record or ("idle", 0)
 
@@ -348,8 +359,8 @@ def derive(facts, now):
     harness = facts.get("harness")
     turn = facts.get("turn") or {}
     dialog = facts.get("dialog") or {}
-    activity, since = activity_of(harness, turn, dialog)
-    turn_over = activity == "idle"
+    activity, since = activity_of(harness, turn, dialog, now)
+    turn_over = activity in ("idle", "background")
     # Daniel writing in the session retires a declaration as its next prompt
     # does, also for sessions whose old hooks record no prompts.
     declared = (None if facts.get("replied") else
@@ -365,8 +376,11 @@ def derive(facts, now):
         return "needs", f"waiting for {waiting_for}", None
     if declared_state == "needs" and turn_over:
         return "needs", declared.get("note", ""), f"declared:{declared['at']}"
-    if not turn_over:
+    if activity == "busy":
         return "working", "", None
+    if activity == "background":
+        note = declared_state == "waiting" and declared.get("note")
+        return "working", f"background: {note or 'agents'}", None
     if facts.get("unsent"):
         return "unsent", f"unsent: {facts['unsent']}", None
 
@@ -374,7 +388,7 @@ def derive(facts, now):
         return "idle", "", None
 
     wait = facts.get("pr_wait")
-    if wait and wait[0] == "draft":
+    if wait and wait[0] == "draft" and declared_state != "waiting":
         return "draft", f"draft to review: {wait[1]}", None
     # When the turn ended: at Stop, or for a turn without one (Esc, an
     # error, an old hook) when Claude Code went idle. Claude Code records
@@ -388,7 +402,7 @@ def derive(facts, now):
     fresh = new_session(harness, turn)
     if not seen and declared_state != "waiting" and not fresh:
         return "finished", turn.get("lastLine", ""), None
-    if wait:
+    if wait and wait[0] == "review":
         return "review", f"in review: {wait[1]}", None
     if declared_state == "waiting":
         return "waiting", f"waiting: {declared.get('note', '')}", None

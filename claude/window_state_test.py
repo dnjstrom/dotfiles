@@ -43,7 +43,7 @@ class Activity(unittest.TestCase):
     def test_hook_event_newer_than_a_lagging_harness_file(self):
         # Stop ran, but Claude Code still reads busy from the turn's start.
         f = facts(harness=harness("busy", T), turn=ended())
-        self.assertEqual(state(f), "finished")
+        self.assertEqual(state(f, T + 61), "finished")
 
     def test_dialog_hook_newer_than_harness_busy_needs_and_rings(self):
         f = facts(harness=harness("busy", T), turn={"startedAt": T},
@@ -63,13 +63,13 @@ class Activity(unittest.TestCase):
 
     def test_tie_goes_to_the_hook(self):
         f = facts(harness=harness("busy", T + 60), turn=ended(T + 60))
-        self.assertEqual(state(f), "finished")
+        self.assertEqual(state(f, T + 61), "finished")
 
     def test_mixed_units_are_compared_as_seconds(self):
         # Harness ms (T + 10 s) is older than the hook's end (T + 60 s);
         # compared raw, the ms value would always win.
         f = facts(harness=harness("busy", T + 10), turn=ended(T + 60))
-        self.assertEqual(state(f), "finished")
+        self.assertEqual(state(f, T + 61), "finished")
 
     def test_shell_status_is_turn_over(self):
         f = facts(harness=harness("shell", T + 30), turn={"startedAt": T})
@@ -104,6 +104,25 @@ class States(unittest.TestCase):
             f = facts(harness=harness("shell", T + 61), turn=ended(),
                       pr_wait=(wait, "mh#140 Judge usage"), seen_at=NOW)
             self.assertEqual(state(f), wait)
+
+    def test_background_agents_are_working(self):
+        # Case 6: a session ran review rounds in background subagents after
+        # its turn ended and declared waiting; Claude Code stays busy.
+        f = facts(harness=harness("busy", T + 10), turn=ended(),
+                  pr_wait=("draft", "x"),
+                  declared={"state": "waiting", "note": "review round 1",
+                            "at": T + 30})
+        self.assertEqual(ws.derive(f, NOW),
+                         ("working", "background: review round 1", None))
+        f["declared"] = {"state": "done", "note": "", "at": T + 30}
+        self.assertEqual(ws.derive(f, NOW),
+                         ("working", "background: agents", None))
+        # A question asked meanwhile still shows.
+        f["declared"] = {"state": "needs", "note": "q", "at": T + 30}
+        self.assertEqual(state(f), "needs")
+        # Once Claude Code records idle, the turn's outcome shows.
+        f = facts(harness=harness("idle", T + 61), turn=ended())
+        self.assertEqual(state(f), "finished")
 
     def test_supervisor_reported_windows(self):
         # Sessions on an old hook: harness facts only, plus their PRs.
@@ -155,9 +174,20 @@ class States(unittest.TestCase):
         self.assertEqual(state(f), "draft")
         f = facts(turn={"startedAt": T}, pr_wait=("draft", "x"))
         self.assertEqual(state(f), "working")
+        # A declared wait is usually on the PRs' reviews: review shows more.
         f = facts(turn=ended(), seen_at=NOW, pr_wait=("review", "x"),
                   declared={"state": "waiting", "note": "CI", "at": T + 30})
         self.assertEqual(state(f), "review")
+
+    def test_declared_waiting_hides_drafts_until_the_session_resumes(self):
+        # Case 5: a session waiting on background replays showed its drafts
+        # as ready for review.
+        f = facts(harness=harness("shell", T + 61), turn=ended(),
+                  pr_wait=("draft", "demmy#261"),
+                  declared={"state": "waiting", "note": "replays",
+                            "at": T + 30})
+        self.assertEqual(ws.derive(f, NOW),
+                         ("waiting", "waiting: replays", None))
 
     def test_declared_waiting_is_not_finished(self):
         f = facts(turn=ended(),
@@ -476,6 +506,7 @@ class Refresh(unittest.TestCase):
         ws.write_fact("s", "turn", ended())
         ws.refresh(None, T + 61)
         self.assertEqual(self.options["state"], "idle")
+        self.write_harness("idle", T + 60.2)
         self.client_window = "@9"
         ws.refresh(None, T + 121)
         self.assertEqual(self.options["state"], "idle")
@@ -503,6 +534,7 @@ class Refresh(unittest.TestCase):
         # overnight run) isn't taken as seen.
         ws.write_fact("s", "state", {"state": "draft"})
         ws.write_fact("s", "turn", ended())
+        self.write_harness("idle", T + 60.2)
         self.options["state"] = "draft"
         ws.refresh(None, T + 120)
         self.assertEqual(self.options["state"], "finished")
@@ -579,6 +611,7 @@ class Refresh(unittest.TestCase):
         with open(os.path.join(ws.SUPERVISOR_STATE, "prs.json"), "w") as f:
             json.dump({url: {"state": "OPEN", "draft": True, "title": "T"}}, f)
         ws.write_fact("s", "turn", ended(transcript=path))
+        self.write_harness("idle", T + 60.2)
         ws.refresh(None, T + 120)
         self.assertEqual((self.options["state"], self.options["note"]),
                          ("draft", "draft to review: mh#7 T"))

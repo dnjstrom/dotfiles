@@ -7,28 +7,25 @@
 # moved on shows what they wait for now.
 claude-window-state refresh --all || true
 
-# Rank, glyph and color (ANSI) per @claude-state, in the order of what
-# Daniel has to do. Windows without Claude get a dash and come after the
-# Claude ones, and sessions still working come last: they need nothing
-# until their turn ends. asking is the dialog state of sessions started
-# before window_state.py.
-windows=$(tmux list-windows -a -F "#{@claude-state}	#{session_name}	#{window_index}	#{window_id}	#{window_name}	#{@claude-note}" |
+# Rank per @claude-state, in the order of what Daniel has to do; the glyph
+# and color come from tmux.conf's @claude-state-glyph and
+# @claude-state-color, as in the tab line. Windows without Claude get a
+# dash and come after the Claude ones, and sessions still working come
+# last: they need nothing until their turn ends. asking is the dialog state
+# of sessions started before window_state.py.
+windows=$(tmux list-windows -a -F "#{@claude-state}	#{session_name}	#{window_index}	#{window_id}	#{window_name}	#{@claude-note}	#{E:@claude-state-glyph}	#{E:@claude-state-color}" |
   awk -F '\t' '
     BEGIN {
-      rank["needs"] = 1;    glyph["needs"] = "●";    color["needs"] = "33"
-      rank["asking"] = 1;   glyph["asking"] = "●";   color["asking"] = "33"
-      rank["unsent"] = 2;   glyph["unsent"] = "✎";   color["unsent"] = "33"
-      rank["draft"] = 3;    glyph["draft"] = "◆";    color["draft"] = "36"
-      rank["finished"] = 4; glyph["finished"] = "◆"; color["finished"] = "39"
-      rank["review"] = 5;   glyph["review"] = "◇";   color["review"] = "32"
-      rank["waiting"] = 6;  glyph["waiting"] = "◷";  color["waiting"] = "90"
-      rank["idle"] = 7;     glyph["idle"] = "○";     color["idle"] = "90"
-      rank["working"] = 9;  glyph["working"] = "◐";  color["working"] = "34"
+      rank["needs"] = 1; rank["asking"] = 1; rank["unsent"] = 2
+      rank["draft"] = 3; rank["finished"] = 4; rank["review"] = 5
+      rank["waiting"] = 6; rank["idle"] = 7; rank["working"] = 9
+      ansi["yellow"] = 33; ansi["cyan"] = 36; ansi["default"] = 39
+      ansi["green"] = 32; ansi["blue"] = 34; ansi["brightblack"] = 90
     }
     {
       state = $1
       r = (state in rank) ? rank[state] : 8
-      g = (state in glyph) ? "\033[" color[state] "m" glyph[state] "\033[0m" : "\033[90m–\033[0m"
+      g = ($7 != "") ? "\033[" ansi[$8] "m" $7 "\033[0m" : "\033[90m–\033[0m"
       # Index within each session for a stable order inside a rank.
       printf "%d\t%s\t%05d\t%s\t%s\t%s %-24s\t\033[90m%s\033[0m\n", \
         r, $2, $3, $4, $2, g, $3 ": " $5, $6
