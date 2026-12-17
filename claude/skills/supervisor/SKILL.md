@@ -371,5 +371,12 @@ Print a short digest of only what changed this tick, grouped as:
   results.
 
 Print nothing but "No changes." when nothing changed. When "Needs you"
-has anything new, run `set-state needs "<its first item, in a few words>"`
-so the window turns yellow and rings when the tick ends.
+has anything new that no other window already flags, run
+`set-state needs "<that item, in a few words>"` so the window turns
+yellow and rings when the tick ends. A session whose `windowState` is
+`needs` (a dialog, or a question it declared) is yellow and has rung in
+its own window already: list it, but don't raise the supervisor for it
+too, since that only pushes it to the top of Cmd+K ahead of the window
+Daniel has to open. What only the supervisor sees still raises it:
+likely hung sessions, stopped pollers, escalated reviews whose window
+isn't `needs`, ADR review requests.
