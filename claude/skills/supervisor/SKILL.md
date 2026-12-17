@@ -379,4 +379,9 @@ its own window already: list it, but don't raise the supervisor for it
 too, since that only pushes it to the top of Cmd+K ahead of the window
 Daniel has to open. What only the supervisor sees still raises it:
 likely hung sessions, stopped pollers, escalated reviews whose window
-isn't `needs`, ADR review requests.
+isn't `needs`, ADR review requests. PRs that only wait on other
+people's reviews are never "Needs you" and never raise the window: list
+them under FYI at most, and leave the window unflagged. Before carrying
+an item from an earlier digest forward, check it is still open (the
+PR's state on GitHub, the escalated window still existing); drop what
+merged or closed.
