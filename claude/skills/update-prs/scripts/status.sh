@@ -67,9 +67,10 @@ for url in ${urls[@]+"${urls[@]}"}; do
         mergeable: $v.mergeable, behindBy: $behind,
         sync: (if $v.mergeable == "CONFLICTING" then "conflicting"
           elif $behind > 0 then "behind" else "up to date" end),
-        # A push to a PR into the default branch dismisses its approval,
-        # and so does one anywhere in a GitHub stack (the ruleset applies
-        # the stack'"'"'s base); only a plain chain of bases keeps it.
+        # A push to a PR into the default branch can dismiss its approval
+        # (anything beyond a clean merge of it), and any push above a
+        # GitHub stack'"'"'s bottom does (the ruleset applies the stack'"'"'s
+        # base).
         approvalAtStake: $at_stake,
         requested: $requested, requestedTeams: $teams,
         # Draft, approved, re-approval requested (a pending request to

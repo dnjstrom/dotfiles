@@ -23,7 +23,9 @@ It prints one JSON line per PR, stacked PRs bottom first: `base`,
 `behindBy` (base commits the branch lacks), `stack` (`id`, `position`,
 `size`, or null), `sync` (`conflicting`, `behind` or `up to date`) and
 `approvalAtStake`: approved and into the default branch or in a GitHub
-stack, so a push dismisses the approval. For the report it also gives
+stack, so a push can dismiss the approval (any push above a stack's
+bottom; on a PR into the default branch, anything beyond a clean merge
+of it). For the report it also gives
 `status`, `ci`, `requested` (people), `requestedTeams` and
 `unresolvedThreads`. Report a PR given as an argument that isn't open,
 and drop it.
@@ -32,8 +34,9 @@ and drop it.
 
 - **Up to date:** nothing to do.
 - **Approved and only behind** (`approvalAtStake`, `sync` `behind`):
-  leave it. No demaai repo requires up-to-date branches to merge, and
-  an update would cost the approval.
+  leave it. No demaai repo requires up-to-date branches to merge, so an
+  update gains nothing, and in a stack, or when the merge breaks a
+  check that needs a fix, it costs the approval.
 - **Approved and conflicting:** update it. The conflict has to be
   resolved before it can merge anyway, so the approval is lost either
   way. Afterwards re-request review from everyone whose approval the
@@ -47,8 +50,8 @@ and drop it.
   the others are done, and report it as unknown if that doesn't settle
   it. (A branch that lacks no base commits can't conflict.)
 
-In a GitHub stack every approved PR has its approval at stake, wherever
-it sits. Treat a stack as one unit, from its lowest PR to update up to
+In a GitHub stack any push to an approved PR above the bottom one
+dismisses its approval, even a clean merge of the branch below. Treat a stack as one unit, from its lowest PR to update up to
 its first approved PR above that, as step 5 of update-branch.md
 describes: every unapproved PR in between merges the one below, even
 when it showed up to date, so the stack stays mergeable in one go. An

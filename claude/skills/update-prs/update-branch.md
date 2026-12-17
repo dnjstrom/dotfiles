@@ -5,13 +5,17 @@ The one procedure for updating a PR's branch with its base, used by
 `request-review`. Run it in a checkout on the PR's head branch with no
 uncommitted work; never switch branches in a checkout that has some.
 
-Every push to an approved PR dismisses its approval: into the repo's
-default branch, and anywhere in a GitHub stack (the ruleset is
-evaluated against the stack's base). Whether to update at all, and
-whether losing an approval is acceptable, is the caller's decision,
-made before this runs, under "Stacking and updating PRs" in the global
-instructions: take base changes in once, right before landing, unless
-a conflict or a fix the PR needs forces it sooner.
+A push dismisses an approval when it brings anything new: new commits
+(a fix in step 3 too), a merge that resolves conflicts, and any push at
+all to a PR above the bottom of a GitHub stack (the ruleset is
+evaluated against the stack's base), even a clean merge of the branch
+below. A clean merge of the default branch into a PR based on it keeps
+the approval, and so, usually, does GitHub's own rebase after a stack
+merge. Whether to update at all, and whether losing an approval is
+acceptable, is the caller's decision, made before this runs, under
+"Stacking and updating PRs" in the global instructions: take base
+changes in once, right before landing, unless a conflict or a fix the
+PR needs forces it sooner.
 
 ## 1. Sync with the remote
 
@@ -21,7 +25,11 @@ it: after a PR lower in its GitHub stack merged, GitHub rebases the
 rest of the stack onto the base and force-pushes it
 (`head_ref_force_pushed` in the PR's timeline right after that merge).
 Then, with no local commits missing from the remote, reset to the
-remote.
+remote. When the merged PR's changes conflict with this branch,
+GitHub only retargets it (`automatic_base_change_succeeded`, no
+force-push) and leaves it conflicting, its diff showing the merged
+PR's changes too: update it with step 2 right away, so reviewers see
+only its own changes again.
 
 ## 2. Merge the base
 
@@ -60,8 +68,9 @@ back to step 1 rather than force-pushing.
 
 GitHub refuses to merge a stack from a PR whose branch doesn't contain
 the one below it, but merging the stack up to this PR still works, and
-GitHub then rebases the PRs above onto the base itself. So for the PRs
-above this one in a GitHub stack (the `stack` field of
+GitHub then rebases the PRs above onto the base itself, usually keeping
+their approvals (merge commits from carrying updates up are dropped).
+So for the PRs above this one in a GitHub stack (the `stack` field of
 `gh api repos/<owner>/<repo>/pulls/<n>`), bottom up, run steps 1–4 in
 each branch with the branch below as the base, as long as the PR isn't
 approved: that keeps the stack mergeable in one go and costs no

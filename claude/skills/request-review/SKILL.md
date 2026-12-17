@@ -30,8 +30,8 @@ ready before posting, in merge order:
   pushing only if that added commits; a PR that's only behind `main`
   stays behind, as "Stacking and updating PRs" in the global
   instructions describes. Stop and report on a conflict that needs a
-  judgement call. Get it mergeable now: once a PR is approved, any push
-  to it (into `main` or anywhere in a GitHub stack) dismisses the
+  judgement call. Get it mergeable now: once a PR is approved, a push
+  of anything new, or any push above a stack's bottom, dismisses the
   approval.
 - First recheck what `/ship` step 8 checks when it opens a PR: if a PR
   into `main` now builds on another of Daniel's open PRs in the repo,
