@@ -6,8 +6,10 @@
 # by it at its head commit (an approval can come before the bot's findings).
 # Usage:
 #   merge-pr.sh [--dry-run] <PR URL>
-# Prints one line per PR, bottom first (`#<n> <decision> ci=<state> bot=<…> ...`),
-# then the merge's outcome: merged, enqueued (the base branch has a merge
+# Prints one line per PR, bottom first (`#<n> <decision> ci=<state> bot=<…> ...`,
+# with `lacks-below` when its branch doesn't contain the PR below it, which
+# GitHub refuses to merge: merge from a PR below it instead), then the
+# merge's outcome: merged, enqueued (the base branch has a merge
 # queue) or failed, with GitHub's message. Exits 1 when it refuses or the
 # merge fails.
 set -euo pipefail
@@ -76,18 +78,32 @@ ci='def ci: [.statusCheckRollup // [] | .[]
   | if any(.[]; IN("SUCCESS", "NEUTRAL", "SKIPPED") | not) then
       (if any(.[]; IN("PENDING", "EXPECTED")) then "pending" else "failing" end)
     else "green" end;'
+# GitHub merges a stack only when each branch contains the one below it.
+below_head=
+for i in "${!chain[@]}"; do
+  head_sha=$(jq -r .headRefOid <<<"${chain[$i]}")
+  lacks=false
+  if [ -n "$below_head" ]; then
+    behind=$(gh api "repos/$repo/compare/$below_head...$head_sha" --jq .behind_by)
+    [ "$behind" = 0 ] || lacks=true
+  fi
+  chain[i]=$(jq -c --argjson lacks "$lacks" '. + {lacksBelow: $lacks}' <<<"${chain[$i]}")
+  below_head=$head_sha
+done
+
 refuse=
 for pr in "${chain[@]}"; do
   jq -r "$ci"'
     "#\(.number) \(.reviewDecision // "" | if . == "" then "no_decision" else ascii_downcase end) ci=\(ci)"
     + " bot=\(if .botReviewed then "reviewed" else "pending" end)"
     + (if .isDraft then " draft" else "" end)
+    + (if .lacksBelow then " lacks-below" else "" end)
     + (if .state != "OPEN" then " \(.state | ascii_downcase)" else "" end)' <<<"$pr"
   jq -e "$ci"'.state == "OPEN" and (.isDraft | not) and .reviewDecision == "APPROVED"
-    and ci == "green" and .botReviewed' <<<"$pr" >/dev/null || refuse=1
+    and ci == "green" and .botReviewed and (.lacksBelow | not)' <<<"$pr" >/dev/null || refuse=1
 done
 if [ -n "$refuse" ]; then
-  echo "refuse: every PR above needs to be open, ready, approved, green and reviewed by the Claude review bot at its head"
+  echo "refuse: every PR above needs to be open, ready, approved, green, reviewed by the Claude review bot at its head and contain the PR below it"
   exit 1
 fi
 [ -n "$dry_run" ] && { echo "dry run: would merge"; exit 0; }

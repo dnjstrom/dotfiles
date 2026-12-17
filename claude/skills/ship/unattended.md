@@ -37,9 +37,10 @@ the run goes from research to draft PRs in one go. These rules override
 - **Step 5:** don't stop; go straight to step 6, the workspace (step 2)
   included. Create no Linear tickets. If the plan splits the work into
   several PRs, name their branches `<ticket's Linear branch
-  name>-<n>-<short slug>`, stacked in merge order with `gh stack`, and put
-  the ticket ID in each PR body so the integration links them. Still have
-  `admin` draft the sub-issues; the drafts go in the morning report.
+  name>-<n>-<short slug>`, stacked only where one builds on another (as
+  the plan says), and put the ticket ID in each PR body so the
+  integration links them. Still have `admin` draft the sub-issues; the
+  drafts go in the morning report.
 - **Step 6:** for design options, build only the recommended option, no
   prototypes, and record why it was picked. A material deviation doesn't
   stop the run: revise the plan, take it back through step 4, carry on,

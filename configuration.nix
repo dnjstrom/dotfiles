@@ -670,6 +670,41 @@ in
         included, ask Daniel first, listing them. The `supervisor`
         skill's "Landing a PR" has the full checks.
 
+        Stacking and updating PRs:
+        - Size PRs for the reviewer: each one a step that can be
+          reviewed in one sitting, neither many tiny PRs nor a few
+          large ones. Don't grow a PR to avoid stacking it.
+        - Stack a PR on another only when it builds on it: it needs
+          the other's code, or both change so much of the same code
+          that side by side they'd conflict at every merge. Start
+          independent work from `main`, even within one ticket, and
+          keep stacks shallow.
+        - A stack is a GitHub stack (`gh stack link`), not a plain
+          chain of bases. Merging a PR in it merges every PR below it
+          in one go, and GitHub then rebases the rest onto `main`
+          itself. So land several stacked PRs at once from the
+          highest ready one, but don't hold back a ready PR or its
+          deploy to batch it, unless the PR right above it is
+          approved and only waits for CI.
+        - Every push to an approved PR dismisses its approval,
+          wherever it sits in a GitHub stack, and costs a colleague
+          another review. So don't push to approved PRs without need:
+          a PR may stay behind its base (no demaai repo requires
+          up-to-date branches), and a lower PR's fix isn't carried up
+          into approved PRs above it; landing the stack up to the
+          fixed PR lets GitHub's rebase do that. Take base changes in
+          once, right before landing, unless a conflict or a fix the
+          PR needs forces it sooner.
+        - Rebasing is fine; so is merging the base in. Rebase
+          unpushed commits freely, but a rebase of pushed ones needs
+          a force-push, which also moves review comments' anchors
+          and breaks commit links in replies: on a branch under
+          review, merge the base in, and force-push only when nothing
+          else will do (restructuring a stack, say), never over
+          someone else's commits. `gh stack rebase`, `sync` and
+          `push` force-push every branch in the stack: use them only
+          to restructure one.
+
         The `supervisor` session watches Daniel's demaai PRs during
         his hours (weekdays 07–17) and messages the session that
         opened each one (or its `pr <repo>#<n>` window) about every

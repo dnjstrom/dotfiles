@@ -267,7 +267,7 @@ self-contained.
   with the PR's URL; the conflict has to be resolved before it can
   merge, approved or not. Don't update a `behind base` PR on your own:
   no demaai repo requires branches to be up to date to merge, and an
-  update costs a CI run and, on a PR into `main`, its approval.
+  update costs a CI run and, on an approved PR, its approval.
 - **`ready to merge`**: land it (below).
 - **`now merged`**: when you didn't start the merge, ask the owning
   session to deploy it as below, or do it yourself when there's none.
@@ -281,8 +281,8 @@ as the CI review bot's, doesn't count.
 
 When Daniel asks to bring his PRs up to date or make them conflict
 free, run `update-prs` (with the URLs he names, or none for all his
-PRs): it also updates `behind base` PRs, except approved ones into
-`main`, and hands each PR to its idle owning session. Its owners'
+PRs): it also updates `behind base` PRs, except approved ones, and
+hands each PR to its idle owning session. Its owners'
 replies arrive as messages; put them in the digest, and print the
 skill's PR table for Daniel once the last one is in.
 
@@ -308,9 +308,8 @@ carry. Do it yourself in this session only for a PR with no owning
 session, or a GitHub stack whose PRs belong to several sessions (one
 merge from the top, then tell each session what landed).
 
-Per PR, check GitHub counts it as approved (`reviewDecision`; in a
-stack an approval outlasts pushes that address the reviewer's
-comments), CI is green, the Claude review bot reviewed its head (a
+Per PR, check GitHub counts it as approved (`reviewDecision`), CI is
+green, the Claude review bot reviewed its head (a
 `claude[bot]` review whose commit is the head, where the repo has
 `.github/workflows/claude-code-review.yml` or `.yaml`), it isn't in
 `$STATE/holds`, and its merge order (PR body's Rollout) is met, with
@@ -328,11 +327,18 @@ ready and green. So for a stack, merge from a PR high in it, not PR by
 PR. A stack can hold several tickets' PRs; merge at a ticket border:
 up to the last PR of the highest ticket whose PRs, with everything
 below them, are approved and green (`--dry-run` lists the chain),
-never part of a ticket's PRs. If the PR right above that is already
-approved and only waits for CI, wait for it instead: after a partial
-merge GitHub rebases the rest of the stack onto `main` and
-force-pushes it as Daniel, which dismisses the new bottom PR's
-approval. On `failed`, check the base branch's log before retrying: a
+never part of a ticket's PRs. Don't hold a ready chain back to batch
+it with PRs that still wait on review; land it, and deploy it, now.
+Only if the PR right above it is already approved and only waits for
+CI, wait for that instead: after a partial merge GitHub rebases the
+rest of the stack onto `main` and force-pushes it as Daniel, which
+dismisses the new bottom PR's approval. That rebase is also how the
+PRs above take in a fix to a lower PR, so never push merges up into
+approved PRs to make the stack mergeable from higher up: land the
+stack up to the fixed PR instead. `merge-pr.sh` marks a PR whose
+branch doesn't contain the one below it `lacks-below` and refuses, as
+GitHub would ("Stack needs to be rebased"): merge from the highest PR
+below it. On `failed`, check the base branch's log before retrying: a
 failed stack merge can leave the commits on the base branch with the
 upper PRs still open.
 

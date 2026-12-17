@@ -1,6 +1,6 @@
 ---
 name: address-pr-comments
-description: Address review comments on one of Daniel's GitHub PRs — fetch the open comments, validate each one, decide whether to fix it, reject it, defer it to a follow-up ticket or ask about it, implement the fixes on a branch brought up to date with its base, run the result through a review loop, push, reply to every comment explaining how it was handled, and watch CI. It pauses for Daniel only when something needs him: a comment it can't pin down, a reply that rejects or defers a suggestion or might otherwise be contentious, or a follow-up ticket; otherwise it runs straight through. Resumable across runs. Use when asked to address, handle, resolve or respond to PR comments or review feedback.
+description: Address review comments on one of Daniel's GitHub PRs — fetch the open comments, validate each one, decide whether to fix it, reject it, defer it to a follow-up ticket or ask about it, implement the fixes (taking in base changes only when a conflict or a fix needs them), run the result through a review loop, push, reply to every comment explaining how it was handled, and watch CI. It pauses for Daniel only when something needs him: a comment it can't pin down, a reply that rejects or defers a suggestion or might otherwise be contentious, or a follow-up ticket; otherwise it runs straight through. Resumable across runs. Use when asked to address, handle, resolve or respond to PR comments or review feedback.
 argument-hint: [PR URL | owner/repo#number | number]
 ---
 
@@ -154,12 +154,16 @@ and the ticket drafts. Set `approved: true` on those
 items. If Daniel changes an outcome or a draft, revise and show it again;
 approval of an earlier version doesn't carry over.
 
-## 5. Bring the branch up to date
+## 5. Sync the branch
 
-Before making any change, follow steps 1–3 (sync, merge the base,
-check) of `~/.claude/skills/update-prs/update-branch.md`. The checks
-also tell later failures apart from ones the base brought in. Don't
-push yet: the merge goes out with the fixes in step 8.
+Before making any change, sync with the remote and run the checks, as
+steps 1 and 3 of `~/.claude/skills/update-prs/update-branch.md`
+describe; the checks tell later failures apart from ones already
+there. Merge the base in (its step 2) only when the PR conflicts with
+it or a fix needs a change from it: base changes come in once, right
+before landing, as "Stacking and updating PRs" in the global
+instructions describes, so a branch that's only behind stays behind.
+Don't push yet: a merge goes out with the fixes in step 8.
 
 ## 6. Implement
 
@@ -194,8 +198,9 @@ them.
 
 Once the review loop settles, push and carry the commits up the stack
 as steps 4 and 5 of `~/.claude/skills/update-prs/update-branch.md`
-describe. Running this skill counts as approval to push these commits;
-never force-push. Report the pushed commits.
+describe: up to the first approved PR above, which takes them when the
+stack lands. Running this skill counts as approval to push these
+commits; don't force-push. Report the pushed commits.
 
 ## 9. Reply
 
@@ -265,10 +270,11 @@ thread, or push), then run it again. A rerun posts only what's missing.
 - If the PR isn't a draft, re-request review from every human reviewer
   whose comments were addressed (`gh pr edit --add-reviewer <login>`),
   whether their review requested changes or only commented. Skip bots,
-  and skip a reviewer whose approval still stands (a PR whose base
-  isn't `main` keeps it through pushes) when the fixes do no more than
-  their comments asked: asking again only costs them a review. Never
-  mark a draft ready.
+  and skip a reviewer whose approval still stands after the push (still
+  `APPROVED` in `gh pr view <url> --json latestReviews`; a push to a PR
+  into `main` or in a GitHub stack dismisses it) when the fixes do no
+  more than their comments asked: asking again only costs them a
+  review. Never mark a draft ready.
 
 Finish with a summary: the comments addressed per outcome, the commits
 pushed, the tickets created, the threads resolved and those left open,

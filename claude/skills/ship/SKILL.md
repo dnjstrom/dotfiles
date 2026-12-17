@@ -57,7 +57,11 @@ listed in steps 6 and 8 and in *Review loops*.
 3. **Plan** — in native plan mode, write the implementation plan to the
    plan file. Do not start implementing yet. The plan states:
    - the phases, or, if the work is best shipped as several PRs, the PRs
-     in merge order, each with its scope and what it depends on
+     in merge order, each with its scope and what it depends on. Size
+     them for the reviewer, as "Stacking and updating PRs" in the global
+     instructions describes: each reviewable in one sitting, neither
+     many tiny PRs nor one large one. Say which PRs build on which;
+     the rest start from `main`
    - what's explicitly out of scope
    - per phase, success criteria split into **automated** (the exact
      commands: tests, type check, lint, `dex check`) and **manual** (what
@@ -113,8 +117,9 @@ listed in steps 6 and 8 and in *Review loops*.
    it.
 6. **Implement** — work through the plan phase by phase:
    - For several PRs, one branch per PR, named after its sub-issue's
-     Linear branch name and stacked in merge order with `gh stack`.
-     Steps 6–8 run per PR, in merge order.
+     Linear branch name. Branch a PR off the one it builds on, as the
+     plan says, and everything else off `origin/<default>`. Steps 6–8
+     run per PR, in merge order.
    - Write or extend tests alongside the code, test first where the
      behaviour is testable.
    - **Design options**, before any other work, for a UI change that
@@ -156,15 +161,17 @@ listed in steps 6 and 8 and in *Review loops*.
      step 9. A material one (a change of approach, scope or behaviour
      Daniel would expect to sign off on) stops the pipeline: show it,
      take it back through step 4, and wait for approval.
-   - Before the review: `git fetch`, merge `origin/<default>` (merge, not
-     rebase, as `address-pr-comments` does), and rerun the automated
-     criteria. For stacked branches, merge it into the bottom one and
-     each branch below into the one above, bottom up; keep them in sync
-     the same way whenever a lower branch changes, never with
-     `gh stack rebase`, `sync` or `push`, which force-push. Then check
-     the manual criteria in the running app (the `dex` skill for dema,
-     otherwise the `run` skill). If that isn't
-     possible, record why for step 9. For a UI change, leave the app
+   - Before the review: `git fetch`, bring in `origin/<default>` and
+     rerun the automated criteria. Until the branch is pushed, rebasing
+     onto it is fine; once pushed, merge it in, as "Stacking and
+     updating PRs" in the global instructions describes. For stacked
+     branches, update the bottom one and then each branch above from
+     the one below, bottom up; keep them in sync the same way whenever
+     a lower branch changes (once the PRs are open, as step 5 of
+     `~/.claude/skills/update-prs/update-branch.md` describes), not
+     with `gh stack rebase`, `sync` or `push`, which force-push. Then
+     check the manual criteria in the running app (the `dex` skill for
+     dema, otherwise the `run` skill). If that isn't possible, record why for step 9. For a UI change, leave the app
      running for the review.
 7. **Review** — run the branch through a review loop, each round a run
    of the `review-pr` skill in local mode (see *Called from a review
@@ -192,16 +199,19 @@ listed in steps 6 and 8 and in *Review loops*.
      visual-evidence workflow, or else `write-pr-description`'s
      *Screenshots* section, describes; leave its Linear update to the
      `admin` drafts in step 9. When the PR already exists and the
-     screenshots changed since, update its body the same way. Never
-     force-push and never mark the PR ready.
+     screenshots changed since, update its body the same way. Don't
+     force-push, and never mark the PR ready.
    - Before opening the first PR, look for Daniel's other open PRs in
      the repo that change the same files as this work (`gh pr list
      --author @me --state open --json url,headRefName,files` against
      `git diff --name-only origin/<default>...`), other tickets' and
-     other sessions' included. Side by side they'd conflict with each
-     other at every merge, and each update after approval costs a
-     re-review. If there are any, build on the GitHub stack holding them
-     (with several, the one with the most overlap) instead of `main`:
+     other sessions' included. Shared files alone aren't a reason to
+     stack: build on another PR only when this work needs its code, or
+     both change so much of the same code that side by side they'd
+     conflict at every merge, and each update after approval would
+     cost a re-review. Then build on the GitHub stack holding it
+     (with several, the one with the most overlap) instead of `main`,
+     keeping the stack shallow:
      merge its top branch into this branch, resolve the conflicts, rerun
      the automated criteria, open the bottom PR with `--base` set to
      that branch, and append the PRs to the stack with `gh stack link
@@ -214,11 +224,12 @@ listed in steps 6 and 8 and in *Review loops*.
      `gh stack link <PR URL>...` (without `--open`, so they stay
      drafts). Plain `gh pr create` never creates the stack on GitHub,
      only PRs that GitHub then offers to stack. A stack merges from its
-     top PR, everything below it in one go, and a fix to a PR above the
-     bottom one keeps its approval.
+     top PR, everything below it in one go, and after a merge GitHub
+     rebases the rest of the stack itself. Any push to an approved PR
+     in a stack dismisses its approval.
    - After any later push to a PR with PRs above it in a stack, other
-     tickets' included, carry it up as step 5 of
-     `~/.claude/skills/update-prs/update-branch.md` describes.
+     tickets' included, carry it up to the first approved PR as step 5
+     of `~/.claude/skills/update-prs/update-branch.md` describes.
    - Watch CI with `gh pr checks --watch`. If a check fails because of
      the change, fix it, rerun the automated criteria, push again, and,
      if the fix changes what the PR does, update its body with

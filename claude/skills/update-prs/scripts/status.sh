@@ -55,7 +55,7 @@ for url in ${urls[@]+"${urls[@]}"}; do
 
   jq -c -n --argjson v "$view" --arg repo "$repo" --argjson number "$number" \
     --arg default "$default" --argjson stack "$stack" --argjson behind "$behind" --argjson r "$review" '
-    ($v.reviewDecision == "APPROVED" and $v.baseRefName == $default) as $at_stake
+    ($v.reviewDecision == "APPROVED" and ($v.baseRefName == $default or $stack != null)) as $at_stake
     | [$r.reviewRequests.nodes[].requestedReviewer | select(.login) | .login] as $requested
     | [$r.reviewRequests.nodes[].requestedReviewer | select(.slug) | .slug] as $teams
     | [$r.latestReviews.nodes[] | select(.state == "DISMISSED") | .author.login] as $dismissed
@@ -67,8 +67,9 @@ for url in ${urls[@]+"${urls[@]}"}; do
         mergeable: $v.mergeable, behindBy: $behind,
         sync: (if $v.mergeable == "CONFLICTING" then "conflicting"
           elif $behind > 0 then "behind" else "up to date" end),
-        # A push to a PR into the default branch dismisses its approval;
-        # one into another PR'"'"'s branch (higher in a stack) keeps it.
+        # A push to a PR into the default branch dismisses its approval,
+        # and so does one anywhere in a GitHub stack (the ruleset applies
+        # the stack'"'"'s base); only a plain chain of bases keeps it.
         approvalAtStake: $at_stake,
         requested: $requested, requestedTeams: $teams,
         # Draft, approved, re-approval requested (a pending request to

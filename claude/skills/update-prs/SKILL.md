@@ -1,6 +1,6 @@
 ---
 name: update-prs
-description: Bring Daniel's open PRs in the demaai org (or the PR URLs given) up to date with their base and free of conflicts — merge the base in (never rebase or force-push), resolve conflicts, run the repo's checks, push, carry updates up GitHub stacks and watch CI — while leaving approved PRs that are only behind alone, since a push dismisses their approval. Hands each PR to the Claude session that opened it when that session is still running. Ends with a table of every PR's session, review status and what Daniel can do next. Use when asked to update PRs, bring them up to date with main, sync them with their base, or make them conflict free.
+description: Bring Daniel's open PRs in the demaai org (or the PR URLs given) up to date with their base and free of conflicts — merge the base in (no force-push), resolve conflicts, run the repo's checks, push, carry updates up GitHub stacks to the first approved PR and watch CI — while leaving approved PRs that are only behind alone, since a push dismisses their approval. Hands each PR to the Claude session that opened it when that session is still running. Ends with a table of every PR's session, review status and what Daniel can do next. Use when asked to update PRs, bring them up to date with main, sync them with their base, or make them conflict free.
 argument-hint: [PR URLs…]
 ---
 
@@ -8,7 +8,8 @@ Bring these PRs up to date: $ARGUMENTS (none: all of Daniel's open PRs
 in the demaai org).
 
 Asking for this skill is Daniel's approval to merge each PR's base into
-its branch and push, plainly, under the rules below. Never force-push.
+its branch and push, plainly, under the rules below and "Stacking and
+updating PRs" in the global instructions. Don't force-push.
 Leave Daniel's personal repos (`dnjstrom/*`) out, even when named.
 
 ## 1. Find each PR's state
@@ -21,10 +22,11 @@ It prints one JSON line per PR, stacked PRs bottom first: `base`,
 `head`, `draft`, `decision` (`reviewDecision`), `mergeable`,
 `behindBy` (base commits the branch lacks), `stack` (`id`, `position`,
 `size`, or null), `sync` (`conflicting`, `behind` or `up to date`) and
-`approvalAtStake`: approved and into the default branch, so a push
-dismisses the approval. For the report it also gives `status`, `ci`,
-`requested` (people), `requestedTeams` and `unresolvedThreads`. Report a PR given as an argument that isn't
-open, and drop it.
+`approvalAtStake`: approved and into the default branch or in a GitHub
+stack, so a push dismisses the approval. For the report it also gives
+`status`, `ci`, `requested` (people), `requestedTeams` and
+`unresolvedThreads`. Report a PR given as an argument that isn't open,
+and drop it.
 
 ## 2. Decide what to update
 
@@ -45,19 +47,24 @@ open, and drop it.
   the others are done, and report it as unknown if that doesn't settle
   it. (A branch that lacks no base commits can't conflict.)
 
-In a GitHub stack, only the bottom PR (base is the default branch) can
-have its approval at stake: pushes to the PRs above keep theirs. Treat
-a stack as one unit, from its lowest PR to update up to the top: every
-PR above an updated one merges the one below, even when it showed up
-to date. When the bottom PR is left alone, the PRs above it still get
-updated where they're behind or conflict with the branch below.
+In a GitHub stack every approved PR has its approval at stake, wherever
+it sits. Treat a stack as one unit, from its lowest PR to update up to
+its first approved PR above that, as step 5 of update-branch.md
+describes: every unapproved PR in between merges the one below, even
+when it showed up to date, so the stack stays mergeable in one go. An
+approved PR above is left alone unless it conflicts with the branch
+below; it takes the update when the stack lands up to the PR below it
+and GitHub rebases the rest. When the bottom PR is left alone, the
+unapproved PRs above it still get updated where they're behind or
+conflict with the branch below.
 
 ## 3. Hand each unit to its owner, or do it here
 
 A unit is a single PR, or a stack's PRs from its lowest one to update
-to the top. Run `bash ~/.claude/skills/supervisor/scripts/sessions.sh`:
-a session owns a PR when the PR's URL is in its `prs`. Skip sessions
-whose `unattendedReview` is true.
+up to its first approved one. Run
+`bash ~/.claude/skills/supervisor/scripts/sessions.sh`: a session owns
+a PR when the PR's URL is in its `prs`. Skip sessions whose
+`unattendedReview` is true.
 
 - **One live session owns every PR in the unit:** it has the branch
   checked out and the context to resolve conflicts, so hand the unit to

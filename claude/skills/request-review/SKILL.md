@@ -23,16 +23,22 @@ Daniel names another channel.
 Asking for this skill is Daniel's sign-off on the drafts, so get each PR
 ready before posting, in merge order:
 
-- Bring it up to date as steps 1–5 of
-  `~/.claude/skills/update-prs/update-branch.md` describe, pushing
-  only if that added commits. Stop and report on a conflict that needs
-  a judgement call. This is the last update before review: once a PR
-  into `main` is approved, any push to it dismisses the approval.
+- Sync it with the remote (step 1 of
+  `~/.claude/skills/update-prs/update-branch.md`). Only if it conflicts
+  with its base, or a PR below it in its stack changed since it last
+  took that branch in, bring it up to date as steps 2–5 describe,
+  pushing only if that added commits; a PR that's only behind `main`
+  stays behind, as "Stacking and updating PRs" in the global
+  instructions describes. Stop and report on a conflict that needs a
+  judgement call. Get it mergeable now: once a PR is approved, any push
+  to it (into `main` or anywhere in a GitHub stack) dismisses the
+  approval.
 - First recheck what `/ship` step 8 checks when it opens a PR: if a PR
-  into `main` now changes the same files as another of Daniel's open
-  PRs in the repo (one opened since, say), build it on that PR's stack
-  as described there. And check PRs that build on each other are one
-  GitHub stack (the same `stack.id` in `gh api
+  into `main` now builds on another of Daniel's open PRs in the repo,
+  or overlaps it so much they'd conflict at every merge (one opened
+  since, say), build it on that PR's stack as described there. Shared
+  files alone aren't enough. And check PRs that build on each other
+  are one GitHub stack (the same `stack.id` in `gh api
   repos/<owner>/<repo>/pulls/<n>`); link them bottom to top with
   `gh stack link <PR URL>...` if not.
 - Wait for CI with `gh pr checks --watch`. Fix a failure the merge
