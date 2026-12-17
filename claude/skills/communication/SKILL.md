@@ -33,6 +33,11 @@ applies to text other people read, whoever posts it.
 - Exception: when Daniel explicitly asks for a draft in Daniel's own
   name, write it in Daniel's first-person voice. Everything else here
   still applies.
+- Keep Daniel's personal setup out of shared records (PR descriptions,
+  tickets, code, commit messages, team docs): his skills such as
+  `/review-pr`, the supervisor, dotfiles, local plan or notes paths,
+  and his login. Describe the work on its own terms ("human reviews",
+  "the account running the script").
 
 ## Style
 
