@@ -691,8 +691,9 @@ in
           approval when it brings anything new: new commits, a merge
           that resolves conflicts, and any push at all to a PR above
           the bottom of a GitHub stack. A clean merge of `main` into a
-          PR based on it, and GitHub's own rebase after a stack merge,
-          usually keep it. So don't push to approved PRs without need:
+          PR based on it keeps it, and GitHub's own rebase after a
+          stack merge usually does. So don't push to approved PRs
+          without need:
           a PR may stay behind its base (no demaai repo requires
           up-to-date branches), and a lower PR's fix isn't carried up
           into approved PRs above it; landing the stack up to the
