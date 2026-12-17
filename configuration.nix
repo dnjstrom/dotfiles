@@ -756,7 +756,9 @@ in
           vault is for what is being worked on and what was learned.
       '';
       settings = {
-        theme = "auto";
+        # The terminal's 16 colours, so Alacritty's Nord palette applies;
+        # the other themes hard-code RGB colours.
+        theme = "dark-ansi";
         # No Co-Authored-By trailer on commits or "Generated with Claude
         # Code" line on PRs.
         attribution = {
