@@ -449,17 +449,16 @@ in
     # session's working and added directories; a saved workflow isn't checked.
     home.file.".claude/workflows/review-pr.js".source = ./claude/skills/review-pr/workflow.js;
     home.file.".claude/workflows/retro.js".source = ./claude/skills/retro/workflow.js;
-    # Daniel's fork of matcra587's Nord port to Claude's theme tokens (its
-    # plugins/nord/README.md lists the changes), picked by settings.theme
-    # below.
+    # Daniel's Nord theme for Claude Code (~/Code/nord-claude-code; its
+    # README has the colour mapping), picked by settings.theme below.
     home.file.".claude/themes/nord.json".source = "${
       pkgs.fetchFromGitHub {
         owner = "dnjstrom";
-        repo = "claude-themes";
-        rev = "63577e30150cc11fce5b608196c4c06873205922";
-        hash = "sha256-hyqvwXjpenRrLoZ40VGHPWvzs8Wjcow0WdkagWKeiAk=";
+        repo = "nord-claude-code";
+        rev = "9973bea390ee9457fda1f34a95b5786934134fca";
+        hash = "sha256-CmE2sh00CA76sWleRjwRgWF9EH3ZEvENj5GpoQ8XTEU=";
       }
-    }/plugins/nord/themes/nord.json";
+    }/themes/nord.json";
     programs.claude-code = {
       enable = true;
       package = unstable.claude-code;
