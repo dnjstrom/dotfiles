@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context and architecture reviewers plus specialists, verifying every finding before posting inline comments as one GitHub review without waiting for approval; a review with no comments waits for Daniel to approve the PR, or with `--unattended` (started by `supervisor`) approves it when the risk is medium or lower and escalates otherwise. The PR's Slack review request gets a `comment` reaction when comments are posted and an `approved` one on approval. Daniel's own PRs and local work get a stricter self-review, presented locally, which also runs the repo's CI review bot prompt locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
+description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context, architecture and claims reviewers plus specialists, verifying every finding before posting inline comments as one GitHub review without waiting for approval; a review with no comments waits for Daniel to approve the PR, or with `--unattended` (started by `supervisor`) approves it when the risk is medium or lower and escalates otherwise. The PR's Slack review request gets a `comment` reaction when comments are posted and an `approved` one on approval. Daniel's own PRs and local work get a stricter self-review, presented locally, which also runs the repo's CI review bot prompt locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
 argument-hint: [PR URL | owner/repo#number | local branch | repo path]
 ---
 
@@ -99,32 +99,58 @@ worth the author's time. Steps 2–4 say where the two differ.
 
 ## 2. Run the reviewers
 
-Three core reviewers always run. Specialists join only when the diff
-touches their area. Decide which ones from the changed files and their
-contents, and tell the user which were triggered and why. Each reviewer
-is briefed with the shared brief, the finding format and its own section
-from [reviewers.md](reviewers.md).
+Four core reviewers run, except on the small-PR path below.
+Specialists join only when the diff touches their area. Decide which
+ones from the changed files and their contents, and tell the user which
+were triggered and why. Each reviewer is briefed with the shared brief,
+the finding format and its own section from [reviewers.md](reviewers.md).
 
-Scale to the PR. For someone else's small, low-risk change (roughly <50
-changed lines, no shared code, no specialist triggers), review it
-yourself, without agents, against the core checklists in reviewers.md.
-Otherwise, and always for a self-review, run the reviewers with the
-[workflow](workflow.js): the Workflow tool with `name` `review-pr` (it's
-installed as a saved workflow; a `scriptPath` into this skill is
-refused) and `args`:
+A self-review always runs the workflow below, however small the diff
+(later review-loop rounds follow local-mode.md): invoking this skill,
+or a review loop calling it, is the go-ahead. Never review alone
+instead: if the Workflow tool holds back, use the Agent-tool fallback
+below.
+
+For someone else's small, low-risk change (roughly <50 changed lines,
+no shared code, no specialist triggers), skip the workflow: one
+Agent-tool agent with `model: "opus"` reviews the code, given the
+neutral intent and the shared brief, finding format and diff-bug and
+context checklists in reviewers.md, not the description. Then check the description's guarantees
+yourself as the claims reviewer would, and judge the architecture
+checklist for a verdict.
+
+Otherwise, run the reviewers with the [workflow](workflow.js): the
+Workflow tool with `name` `review-pr` (it's installed as a saved
+workflow; a `scriptPath` into this skill is refused) and `args` below.
+If the saved workflow isn't found or won't run, start the same
+reviewers with the Agent tool and `model: "opus"`, all in one message.
+In a self-review, add one agent per `ciBot` entry, on the session's
+model, that runs scripts/ci_bot_review.py as workflow.js's ciBot prompt
+does. Refute as in step 3, and tell the user the workflow didn't run.
+
+`args`:
 
 - `skillDir`: this skill's base directory.
-- `brief`: the shared brief's facts (reviewers.md, *Shared brief*), and
-  whether this is a self-review. The reviewers read the brief's rules
-  and their sections from reviewers.md themselves.
-- `intent` and `codeAt`: the PR intent and where to read the code at the
-  head SHA, in a sentence each, for the refuters.
+- `brief`: the shared brief's facts (reviewers.md, *Shared brief*),
+  including its one-sentence neutral intent, and whether this is a
+  self-review. The reviewers read the brief's rules and their sections
+  from reviewers.md themselves. Keep the PR description, commit
+  messages, ticket, plan and existing review threads out of it, and give
+  them in `extra` only to the architecture, claims and design reviewers.
+- `intent` and `codeAt`: the same neutral intent, and where to read the
+  code at the head SHA and whether the trust rule allows running it,
+  for the refuters.
 - `reviewers`: one `{key, section, agentType}` per chosen reviewer, with
   `section` its heading in reviewers.md and `agentType` the one named
   below. Above roughly 1,500 changed lines or 30 files (generated files
   excluded), split the diff-bug reviewer by top-level area: one entry
-  per area, with an `extra` naming the area and summarising the whole PR
-  in a paragraph. Give the architecture reviewer, in `extra`, what its
+  per area, with an `extra` naming the area and summarising, from the
+  diff, what the whole PR changes, without the description's
+  guarantees. For a risky PR (the security or data reviewer is
+  triggered, a background job writes data, or the diff touches payments,
+  billing, CI, deploy or infra), add one more diff-bug entry, key
+  `diff-bug-reverse`, whose `extra` tells it to read the changed files
+  in reverse order. Give the architecture reviewer, in `extra`, what its
   section says to tell it for this kind of review, and the design
   reviewer the app URL, sign-in and screenshots.
 - `ciBot`: see *CI bot* below; otherwise `[]`.
@@ -143,6 +169,9 @@ the refuter's verdict on those it checked, and its notes.
   tests.
 - **Architecture reviewer** (`code-reviewer`): root cause, proportion,
   coupling and changeability, fit, risks and missing decisions.
+- **Claims reviewer** (`general-purpose`): every guarantee the
+  description, commits, ticket, plan or new code comments make, checked
+  against the code.
 
 ### Specialists (only when triggered)
 
@@ -152,7 +181,9 @@ its area, not only when it clearly does.
 - **Security reviewer:** changes to auth and permissions, session
   handling, handling of untrusted input (request params, webhooks, file
   uploads, URLs), redirects, secrets, personal data, logging/telemetry,
-  or tenant/org scoping.
+  or tenant/org scoping. Also when data from outside the company
+  (visitor UTM values, customer-entered text, third-party payloads) that
+  was stored earlier now reaches Slack, email, HTML, logs or queries.
 - **Data and compatibility reviewer:** schema or migration files, ORM
   models, API request/response types, queue or event payloads, shared
   contracts between services, or config and feature-flag defaults.
@@ -180,7 +211,7 @@ repo without a bot returns none.
 While they run, tell the user what each reviewer covers. Don't predict
 results. Then invoke the `explain` skill with the Skill tool on the PR
 (its URL, or in local mode the branch's ticket or the branch), even
-when reviewing the PR yourself without agents. It's read-only, so it
+when a small PR is reviewed without the workflow. It's read-only, so it
 can run alongside the reviewers. From its output, keep a short summary
 for step 4: the goal, and what this PR changes towards it, in a few
 sentences. Add other PRs or what's not covered yet only when they
@@ -226,9 +257,15 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     claim, not the reviewer's reasoning. Drop what came back `refuted`
     after checking its evidence; downgrade `unclear` to a question. A
     duplicate refuted by one refuter and upheld by another is
-    `unclear`. When you reviewed a small PR yourself, or a finding moved
-    or changed with new commits, launch refuters for those findings
-    with the Agent tool, all in a single message.
+    `unclear`. For findings from an agent started outside the workflow
+    (the small-PR agent, the fallback, a later loop round's code
+    check), and findings that moved or changed with new commits, launch
+    refuters with the Agent tool and `model: "opus"`, all in a single
+    message.
+  - Re-rate every finding, `minor` and `nit` ones included, against the
+    at-least-major cases in reviewers.md, *Finding format*. A narrow
+    window or a rare input is no reason to keep one of those cases
+    minor. Give each finding this raises to `major` a refuter as above.
   - Check `minor` and `nit` findings yourself: re-read the cited code at
     the head commit and look for what would make each a non-issue.
   - If a claim hinges on runtime behaviour nobody can confirm, downgrade
@@ -240,10 +277,8 @@ Treat reviewer output as claims, not facts. Before drafting comments:
   with that, and set aside line-level findings that the rework would
   make moot. List them as "moot pending rework".
 - **Self-review:** sort what survives refutation instead of cutting it.
-  - **Blockers:** findings that are concrete, reachable, caused by this
-    change and actionable (as defined below) and belong to one of the
-    kinds kept for external PRs below, plus the architecture reviewer's
-    blockers.
+  - **Blockers:** findings that pass the bar below for someone else's
+    PR, plus the architecture reviewer's blockers.
   - **Suggestions:** every other verified finding, nits, optional
     refactors and comment-discipline findings included. Drop only what
     was refuted, what's pre-existing, and broad tech-strategy debates.
@@ -259,48 +294,27 @@ Treat reviewer output as claims, not facts. Before drafting comments:
   copy wording, small UX details) are deliberate. The review catches
   what they'd want caught before merging, not what Daniel would have
   done differently.
-- Post only `blocker` and `major` findings (reviewers.md, *Finding
-  format*). Verified `minor` and `nit` findings go in the held-back
-  list, not in comments.
-- Every comment must pass all of these, or it's dropped:
+- A finding becomes a comment when it passes all of these; otherwise
+  it's dropped. Severity doesn't decide it, only the order and the label.
   - **Concrete:** it names the inputs or state that trigger it and what
     goes wrong. "This could be a problem" doesn't pass.
   - **Reachable:** the trigger can happen in practice, given the actual
-    callers, data and deployment, not just in principle.
-  - **Caused by this PR:** the PR introduces it, makes it reachable, or
-    makes it worse. Pre-existing problems the PR only sits near don't
-    count.
+    callers, data and deployment, not just in principle. A case on
+    reviewers.md's at-least-major list with a reachable trigger is never
+    dropped for being rare.
+  - **Caused by this PR:** the PR introduces it, makes it reachable,
+    makes it worse, or newly relies on it. Pre-existing problems the PR
+    only sits near don't count.
   - **Actionable:** the author can do something specific about it in
     this PR, or in a named follow-up.
-  - **Matters if merged unchanged:** leaving it as it is would cause a
-    real problem for users, data, security, operations or the PR's
-    stated goal. That the author would agree to change it isn't enough:
-    authors fix small points out of courtesy. If the likely answer is
-    "that's intended", "doesn't matter here" or "sure, why not", drop
-    it.
-  - **Worth the cost:** the impact justifies the author's time to read,
-    reply and fix. A rare edge case with trivial impact doesn't.
+  - **Costly if merged as it is:** leaving it would cause a real problem
+    for users, data, security, operations or the PR's stated goal. A
+    point the author would fix only out of courtesy doesn't pass.
 - Questions follow the same bar. Ask only when the answer could change
   the code, and never ask what you can answer by reading the code or
   the ticket yourself.
-- Of what passes, keep only these kinds of findings:
-  - real bugs
-  - gaps between the PR and its stated intent
-  - user-facing behaviour that misleads users about their data or what
-    an action did
-  - UI defects a user would notice as broken: broken layout, missing
-    loading, empty or error states, controls that can't be reached or
-    used, or clear departures from the linked design
-  - security or privacy leaks
-  - unverified risky assumptions (phrase these as questions)
-  - test gaps that leave the PR's main behaviour unprotected, so a
-    plausible regression of it would pass CI
-  - new coupling that will make the change hard to modify or remove
-  - violations of a quoted repo-guidance rule, when the violation's
-    consequence would qualify on its own
-- Drop or hold back:
-  - `minor` and `nit` findings, unless Daniel asks for them
-  - renames and style preferences, including copy, style and design
+- Leave out:
+  - naming and style preferences, including copy, style and design
     conventions from repo guidance whose breach does no real harm
   - polish: spacing, wording, consistency with neighbouring screens
   - test hygiene: mock cleanup, test structure, tests a future change
@@ -311,17 +325,14 @@ Treat reviewer output as claims, not facts. Before drafting comments:
   - comment-discipline nits, unless a comment is actively misleading
   - docs and tracking suggestions
   - broad tech-strategy debates (e.g. "should we move to the vendor's
-    prebuilt components") — these are team discussions, not review
+    prebuilt components"): these are team discussions, not review
     comments
 - Raise everything that clears the bar in this round, so the author
-  doesn't meet new points on a re-review. If more than ~6 survive, cut
-  the lowest-value ones. When in doubt, leave it out: a false or
-  low-value comment costs the author more than a missed minor one, and
-  erodes trust in the rest.
+  doesn't meet new points on a re-review.
 - **Re-review:** comment on the commits since Daniel's last review and
   on whether earlier threads were addressed. On code that was already
   there at that review, raise only `blocker` findings.
-- List what you dropped or held back, one line each with the reason
+- List what you dropped, one line each with the reason
   (e.g. "refuted: guarded in `parse()`", "pre-existing", "low impact"),
   so Daniel can promote any of it.
 - **Rate the risk** of merging someone else's PR as it stands: what
@@ -353,8 +364,11 @@ Present in the terminal:
    open and why.
 3. **Suggestions,** each with file:line and a fix.
 4. **Assumptions, risks and missing decisions** the change surfaced.
-5. **Summary:** the short `explain` summary from step 2.
-6. **Dropped** findings, from step 3, including any moot pending rework
+5. **Claims checked:** the guarantees found to hold, one line each,
+   from the claims reviewer's notes. In a later loop round, only those
+   re-checked against the new changes.
+6. **Summary:** the short `explain` summary from step 2.
+7. **Dropped** findings, from step 3, including any moot pending rework
    and the refuted CI bot findings with their explanations.
 
 Offer to apply fixes in the checkout the PR branch lives in, but don't
@@ -365,9 +379,8 @@ check their anchors as described in [posting.md](posting.md). Pick the
 recommendation. There are only two; never recommend or post Request
 changes, however serious the findings:
 
-- **Approve:** no comments survived step 3, including when only held-back
-  `minor` or `nit` findings remain. Approve with no comments and no
-  body.
+- **Approve:** no comments survived step 3. Approve with no comments
+  and no body.
 - **Comment:** comments survived. Post them as a comment review,
   without approving or rejecting.
 
@@ -406,10 +419,12 @@ The report, in this order:
   what the PR is for before reading the comments
 - the comments as a compact table (file:line → point, severity, and how
   it was established: reproduced, confirmed or question)
+- the guarantees found to hold, one line each (claims reviewer, or your
+  own check on a small PR)
 - the review URL, once posted
 - the Slack request messages marked `comment` or `approved`, or that
   none was found
-- the dropped and held-back list from step 3
+- the dropped list from step 3
 - on a re-review, each earlier thread of Daniel's: resolved (and by
   what change), or left open (and why)
 - the path of the draft file

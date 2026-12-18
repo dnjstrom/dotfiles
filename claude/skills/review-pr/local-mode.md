@@ -39,6 +39,10 @@ Local mode is always a self-review: nothing goes to GitHub or Linear.
   exists for the branch (`gh pr view <branch>`), use its description
   and existing threads too, but still review the local state. If the
   intent is still unclear, ask before reviewing rather than guessing.
+  Route it as SKILL.md step 2 routes a PR description: the commit
+  messages, ticket and a caller's plan go only to the architecture,
+  claims and design reviewers. The CI bot keeps its own inputs, as in
+  CI.
 - Find repo review guidance and skip generated files as in PR mode.
 - The code is Daniel's, so the trust rule doesn't apply: run the
   relevant tests, type check and linters in place. Note any failures.
@@ -62,11 +66,14 @@ on, the previous round's findings. In that case:
 - **Round 1** runs every reviewer step 2 calls for.
 - **Later rounds** review only the changes since the previous round,
   plus whether its blockers were resolved. Rerun only the reviewers that
-  raised blockers, giving each its own earlier findings, and check the
-  rest of the new changes yourself against the core checklists in
-  [reviewers.md](reviewers.md). Run the
-  full set again only if the changes since the previous round go beyond
-  fixing its findings.
+  raised blockers, giving each its own earlier findings. Hand the rest
+  of the new changes to one Agent-tool agent with `model: "opus"`, the
+  neutral intent, and the shared brief, finding format and diff-bug and
+  context checklists in [reviewers.md](reviewers.md). Then re-check
+  yourself the plan's guarantees the new changes touch, and any new
+  guarantee the new commits' messages make, for *Claims checked*. Run
+  the full set again only if the changes since the previous round go
+  beyond fixing its findings.
 - Skip the `explain` summary (step 2) and the offer to apply fixes at
   the end of step 4: return the findings to the caller, which fixes
   them and starts the next round.

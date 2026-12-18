@@ -11,8 +11,8 @@ export const meta = {
 // {
 //   skillDir: string,   // where reviewers.md and scripts/ are
 //   brief: string,      // the shared brief's facts (reviewers.md, *Shared brief*)
-//   intent: string,     // the PR intent, for refuters
-//   codeAt: string,     // where to read the code at the head SHA, for refuters
+//   intent: string,     // one neutral sentence on what the change is for, without its guarantees, for refuters
+//   codeAt: string,     // where to read the code at the head SHA, and whether the trust rule allows running it, for refuters
 //   reviewers: [{ key, section, agentType, extra? }],
 //   ciBot: [{ repo, base, intent? }],  // one per reviewed repo; [] for none
 // }
@@ -53,6 +53,9 @@ const REFUTATION = {
   required: ['verdict', 'evidence'],
 }
 
+// Reviewers and refuters run on Opus whatever the session's model, so a Fable session doesn't run them all on Fable,
+// which costs more and wasn't evaluated for reviews. The CI-bot job only runs a script and keeps the session's model.
+const MODEL = 'opus'
 const BRIEFS = `${args.skillDir}/reviewers.md`
 
 const reviewerPrompt = r => `You're a reviewer in Daniel's review-pr skill. Read ${BRIEFS}: its "Shared brief", "Finding format" and "${r.section}" sections, and follow them. Return your findings in the structured output's findings field, in the finding format, instead of a json block.
@@ -67,13 +70,13 @@ Exit code 3 means the repo has no bot: return no findings, and say so in notes. 
 
 const refuterPrompt = f => `You're a refuter in Daniel's review-pr skill. Read the "Refuter" section of ${BRIEFS} and follow it.
 
-PR intent: ${args.intent}
+Intent: ${args.intent}
 Code: ${args.codeAt}
 Claim, at ${f.file}:${f.line}${f.end_line ? `-${f.end_line}` : ''}${f.side === 'LEFT' ? ' (base side)' : ''}:
 - Trigger: ${f.trigger}
 - Consequence: ${f.consequence}`
 
-const jobs = args.reviewers.map(r => ({ ...r, prompt: reviewerPrompt(r) }))
+const jobs = args.reviewers.map(r => ({ ...r, model: MODEL, prompt: reviewerPrompt(r) }))
 for (const c of args.ciBot || []) {
   jobs.push({ key: `ci-bot:${c.repo.replace(/\/+$/, '').split('/').pop()}`, agentType: 'general-purpose', prompt: ciBotPrompt(c) })
 }
@@ -84,7 +87,7 @@ const needsRefuter = f => (f.severity === 'blocker' || f.severity === 'major') &
 // A finding two reviewers both raise is refuted twice; step 3 merges them.
 const results = await pipeline(
   jobs,
-  job => agent(job.prompt, { label: job.key, phase: 'Review', schema: REVIEW, agentType: job.agentType }),
+  job => agent(job.prompt, { label: job.key, phase: 'Review', schema: REVIEW, agentType: job.agentType, model: job.model }),
   (review, job) => {
     if (!review) {
       log(`${job.key} returned nothing`)
@@ -92,7 +95,7 @@ const results = await pipeline(
     }
     return parallel(review.findings.map(f => () =>
       needsRefuter(f)
-        ? agent(refuterPrompt(f), { label: `refute:${job.key}:${f.file.split('/').pop()}:${f.line}`, phase: 'Refute', schema: REFUTATION, agentType: 'general-purpose' })
+        ? agent(refuterPrompt(f), { label: `refute:${job.key}:${f.file.split('/').pop()}:${f.line}`, phase: 'Refute', schema: REFUTATION, agentType: 'general-purpose', model: MODEL })
           .then(refutation => ({ ...f, refutation: refutation || { verdict: 'unclear', evidence: 'refuter failed' } }))
         : Promise.resolve(f)))
       .then(findings => ({ key: job.key, ...review, findings }))
