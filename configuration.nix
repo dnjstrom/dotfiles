@@ -466,16 +466,11 @@ in
     # session's working and added directories; a saved workflow isn't checked.
     home.file.".claude/workflows/review-pr.js".source = ./claude/skills/review-pr/workflow.js;
     home.file.".claude/workflows/retro.js".source = ./claude/skills/retro/workflow.js;
-    # Daniel's Nord theme for Claude Code (~/Code/nord-claude-code; its
-    # README has the colour mapping), picked by settings.theme below.
-    home.file.".claude/themes/nord.json".source = "${
-      pkgs.fetchFromGitHub {
-        owner = "dnjstrom";
-        repo = "nord-claude-code";
-        rev = "4d3353e02411041bb7452d0a2a8721697e40537a";
-        hash = "sha256-C3lJ4NgeD/l2oS3N2VUksSEwcLzAegxiDsIAl5adO1o=";
-      }
-    }/themes/nord.json";
+    # Daniel's Nord theme for Claude Code (its README has the colour
+    # mapping), picked by settings.theme below. Linked to the local checkout
+    # rather than fetched, so edits apply to new Claude sessions on save.
+    home.file.".claude/themes/nord.json".source =
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/Code/nord-claude-code/themes/nord.json";
     programs.claude-code = {
       enable = true;
       package = unstable.claude-code;
@@ -1106,16 +1101,11 @@ in
 
     # Alacritty config
     xdg.configFile."alacritty/alacritty.toml".source = ./alacritty/alacritty.toml;
-    # Daniel's Nord palette (~/Code/nord-alacritty; its README lists the
-    # changes from official Nord), imported by alacritty.toml.
-    xdg.configFile."alacritty/nord.toml".source = "${
-      pkgs.fetchFromGitHub {
-        owner = "dnjstrom";
-        repo = "nord-alacritty";
-        rev = "7f3bc1ac13451d3260128923462f53949e996c25";
-        hash = "sha256-ZO+H/QdFOmypdSINAIl8syAL71aSmucg2DAqd1zyl5g=";
-      }
-    }/nord.toml";
+    # Daniel's Nord palette (its README lists the changes from official
+    # Nord), imported by alacritty.toml. Linked to the local checkout rather
+    # than fetched, so Alacritty reloads edits on save.
+    xdg.configFile."alacritty/nord.toml".source =
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/Code/nord-alacritty/nord.toml";
     # Bell command used by alacritty.toml, built by flake.nix
     xdg.configFile."alacritty/play-alert-sound".source = "${
       inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.play-alert-sound
