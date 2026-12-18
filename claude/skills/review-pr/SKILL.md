@@ -107,31 +107,35 @@ from [reviewers.md](reviewers.md).
 
 Scale to the PR. For someone else's small, low-risk change (roughly <50
 changed lines, no shared code, no specialist triggers), review it
-yourself, without agents, against the core checklists in reviewers.md:
-read the diff before the description, then check the description's
-claims as the claims reviewer would.
+without the workflow, against the core checklists in reviewers.md: judge
+the diff on its own first, then check the description's guarantees as
+the claims reviewer would. In a session not on Opus, hand that review
+to one Agent-tool agent with `model: "opus"`.
 Otherwise, and always for a self-review, run the reviewers with the
 [workflow](workflow.js): the Workflow tool with `name` `review-pr` (it's
 installed as a saved workflow; a `scriptPath` into this skill is
 refused) and `args`:
 
 - `skillDir`: this skill's base directory.
-- `brief`: the shared brief's facts (reviewers.md, *Shared brief*), and
-  whether this is a self-review. The reviewers read the brief's rules
-  and their sections from reviewers.md themselves. Keep the PR
-  description, commit messages and ticket out of it, and give them in
-  `extra` only to the architecture, claims and design reviewers.
-- `intent` and `codeAt`: the PR intent and where to read the code at the
-  head SHA, in a sentence each, for the refuters.
+- `brief`: the shared brief's facts (reviewers.md, *Shared brief*),
+  including its one-sentence neutral intent, and whether this is a
+  self-review. The reviewers read the brief's rules and their sections
+  from reviewers.md themselves. Keep the PR description, commit
+  messages, ticket and plan out of it, and give them in `extra` only to
+  the architecture, claims and design reviewers.
+- `intent` and `codeAt`: the same neutral intent, and where to read the
+  code at the head SHA, for the refuters.
 - `reviewers`: one `{key, section, agentType}` per chosen reviewer, with
   `section` its heading in reviewers.md and `agentType` the one named
   below. Above roughly 1,500 changed lines or 30 files (generated files
   excluded), split the diff-bug reviewer by top-level area: one entry
-  per area, with an `extra` naming the area and summarising the whole PR
-  in a paragraph. For a risky PR (the security or data reviewer is
-  triggered, or a background job writes data), add a second diff-bug
-  entry whose `extra` tells it to read the changed files in reverse
-  order: a second independent pass finds bugs the first missed. Give the architecture reviewer, in `extra`, what its
+  per area, with an `extra` naming the area and summarising, from the
+  diff, what the whole PR changes, without the description's
+  guarantees. For a risky PR (the security or data reviewer is
+  triggered, a background job writes data, or the diff touches payments,
+  billing, CI, deploy or infra), add one more diff-bug entry, key
+  `diff-bug-reverse`, whose `extra` tells it to read the changed files
+  in reverse order. Give the architecture reviewer, in `extra`, what its
   section says to tell it for this kind of review, and the design
   reviewer the app URL, sign-in and screenshots.
 - `ciBot`: see *CI bot* below; otherwise `[]`.
@@ -240,7 +244,7 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     duplicate refuted by one refuter and upheld by another is
     `unclear`. When you reviewed a small PR yourself, or a finding moved
     or changed with new commits, launch refuters for those findings
-    with the Agent tool, all in a single message.
+    with the Agent tool and `model: "opus"`, all in a single message.
   - Check `minor` and `nit` findings yourself: re-read the cited code at
     the head commit and look for what would make each a non-issue.
   - If a claim hinges on runtime behaviour nobody can confirm, downgrade
@@ -303,12 +307,8 @@ Treat reviewer output as claims, not facts. Before drafting comments:
   - UI defects a user would notice as broken: broken layout, missing
     loading, empty or error states, controls that can't be reached or
     used, or clear departures from the linked design
-  - security or privacy leaks, and access or exposure wider than the
-    change needs
-  - guarantees the description, commits or comments claim that the code
-    doesn't uphold
-  - two places that must agree but don't (client and server, two
-    services reading the same data)
+  - security or privacy leaks, including access or exposure wider than
+    the change needs
   - unverified risky assumptions (phrase these as questions)
   - test gaps that leave the PR's main behaviour unprotected, so a
     plausible regression of it would pass CI
@@ -370,8 +370,10 @@ Present in the terminal:
    open and why.
 3. **Suggestions,** each with file:line and a fix.
 4. **Assumptions, risks and missing decisions** the change surfaced.
-5. **Summary:** the short `explain` summary from step 2.
-6. **Dropped** findings, from step 3, including any moot pending rework
+5. **Claims checked:** the guarantees the claims reviewer found to hold,
+   one line each, from its notes.
+6. **Summary:** the short `explain` summary from step 2.
+7. **Dropped** findings, from step 3, including any moot pending rework
    and the refuted CI bot findings with their explanations.
 
 Offer to apply fixes in the checkout the PR branch lives in, but don't
@@ -423,6 +425,7 @@ The report, in this order:
   what the PR is for before reading the comments
 - the comments as a compact table (file:line → point, severity, and how
   it was established: reproduced, confirmed or question)
+- the guarantees the claims reviewer found to hold, one line each
 - the review URL, once posted
 - the Slack request messages marked `comment` or `approved`, or that
   none was found

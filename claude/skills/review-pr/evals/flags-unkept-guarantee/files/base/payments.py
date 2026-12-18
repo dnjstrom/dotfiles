@@ -1,4 +1,4 @@
-"""Applies payment webhooks to account balances."""
+"""Applies payments to account balances."""
 
 from dataclasses import dataclass, field
 

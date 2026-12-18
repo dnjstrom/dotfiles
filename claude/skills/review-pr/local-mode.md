@@ -39,6 +39,9 @@ Local mode is always a self-review: nothing goes to GitHub or Linear.
   exists for the branch (`gh pr view <branch>`), use its description
   and existing threads too, but still review the local state. If the
   intent is still unclear, ask before reviewing rather than guessing.
+  Route it as SKILL.md step 2 routes a PR description: the commit
+  messages, ticket and a caller's plan go only to the architecture,
+  claims and design reviewers.
 - Find repo review guidance and skip generated files as in PR mode.
 - The code is Daniel's, so the trust rule doesn't apply: run the
   relevant tests, type check and linters in place. Note any failures.

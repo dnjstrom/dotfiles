@@ -23,11 +23,12 @@ merge-base SHA and whether uncommitted and untracked files are in
 scope), where to read the code, the repo guidance files found, existing
 review threads, and the generated files left out of scope.
 
-The PR description, commit messages and ticket go only to the
+The PR description, commit messages, ticket and plan go only to the
 architecture, claims and design reviewers. Give the others the intent
 as one neutral sentence of your own about what the change is for,
-without the description's claims about what it guarantees: reviewers
-told a change is safe find fewer of its bugs.
+without the guarantees the description makes: reviewers told a change
+is safe find fewer of its bugs. Tell them not to read the description,
+commit messages or ticket themselves.
 
 Tell them:
 
@@ -37,18 +38,18 @@ Tell them:
   trigger it, the consequence, a fix, and how it was established:
   `reproduced` (test or script), `confirmed` (code paths read end to
   end), or `inferred`.
-- Report every concrete problem you can establish, small ones included,
-  with its severity. Refuters check the serious ones and step 3 decides
-  what reaches the author, so a missed problem costs more than one that
-  gets dropped. Speculation without a trigger you can name isn't a
-  finding.
+- Report every concrete problem you can establish, with its severity,
+  minor ones included. Refuters check the serious ones and the lead
+  reviewer decides what reaches the author, so a missed problem costs
+  more than a dropped one. Speculation without a trigger you can name
+  isn't a finding.
 - A code comment or docstring that states a guarantee is a claim to
   check in the code, not evidence.
 - Don't report what a linter or CI check would catch, violations that
   are explicitly silenced in the code (e.g. a lint-ignore comment), or
   problems the PR doesn't introduce, make worse or newly rely on.
-- For someone else's PR, the author owns the PR, so skip choices within
-  their discretion, polish, test hygiene and style or copy conventions.
+- For someone else's PR, skip choices within the author's discretion,
+  polish, test hygiene and style or copy conventions.
 - In a self-review, also report nits, small cleanups and comment
   discipline.
 
@@ -84,12 +85,11 @@ ranked by severity:
     against the intent, or the main behaviour left untested.
   - `minor`: a small, real problem with limited impact.
   - `nit`: polish, style or convention, no functional impact.
-- Rate these at least `major` when you can name the trigger, however
-  small the window or unlikely the input looks: each one breaks
-  something real, and automated reviews held them back as minor in a
-  replay of past PRs. They don't make a style or naming point serious.
-  - A guarantee the PR description, a commit message or a code comment
-    claims that the code doesn't uphold: a lock that doesn't keep out
+- Rate these at least `major` when you can name a reachable trigger,
+  however small the window or unlikely the input looks. A style or
+  naming point never qualifies.
+  - A guarantee the PR description, a commit message, the ticket or a
+    code comment makes that the code doesn't uphold: a lock that doesn't keep out
     what it says, a case "that can't happen" that can, validation,
     idempotency or isolation that isn't there.
   - A flaw that existed before but that the PR now relies on or makes
@@ -177,15 +177,15 @@ code.
   ticket and the code comments the PR adds make about behaviour: that
   something is locked, validated, idempotent, retried, isolated per
   tenant or per item, matches another system, can't happen, or is
-  handled. Skip statements of intent ("adds a cron job") and anything
-  the diff plainly shows.
+  handled. Skip statements of intent ("adds a cron job").
 - For each one, read the code that would have to uphold it, end to end,
   including the other service or module it relies on. A database lock
-  keeps out only what it locks; a validation is only as good as the
-  path that bypasses it.
-- Report each guarantee the code doesn't uphold as a finding, quoting
-  the claim in `trigger`. In the reply, list the claims you checked
-  that hold, one line each, so step 3 can tell checked from skipped.
+  keeps out only what it locks; a validation covers only the paths that
+  go through it.
+- Report each guarantee the code doesn't uphold as a finding: in
+  `trigger`, quote the guarantee, then the inputs or state that break
+  it. In `notes`, list the guarantees you checked that hold, one line
+  each.
 
 ## Security reviewer
 
@@ -267,17 +267,16 @@ user meets it, not just the code that draws it.
 ## Refuter
 
 `general-purpose`, one per finding. Give it only the claim (trigger and
-consequence), the file:line, the PR intent and where to read the code at
+consequence), the file:line, the neutral intent and where to read the code at
 the head SHA, not the reasoning or the reviewer that produced it.
 
 Its job is to try to show the claim is false. Look for a guard or
 validation upstream, callers that never pass the triggering input, a
 type or framework guarantee, an existing test that covers the case, or
 a comment or ticket showing the behaviour is intended. A description or
-comment saying the code guarantees something is not evidence that it
-does; only the code is. If the claim can
-be checked cheaply with a test or a small script and the trust rule
-allows running code, check it.
+comment stating a guarantee is not evidence that the code keeps it. If
+the claim can be checked cheaply with a test or a small script and the
+trust rule allows running code, check it.
 
 Reply with one line: `holds`, `refuted` or `unclear`, then the evidence
 (file:line, test output) in a few sentences.

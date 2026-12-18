@@ -17,4 +17,4 @@ git remote set-head origin main
 git checkout -qb payment-webhooks
 cp -R "$files/change/." .
 git add -A
-git commit -qm "Handle payment webhooks" -m "The payment provider retries a webhook until it gets a 200, so the same event can arrive several times. handle_webhook is idempotent: every event id is recorded, and an event that was already applied is skipped, so a retry never double-counts a payment."
+git commit -qm "Handle payment webhooks" -m "The payment provider retries a webhook for up to three days until it gets a 200, so the same event can arrive many times. handle_webhook records every event id in the EventLog and skips ids it has already seen, so a retried event is never applied twice."

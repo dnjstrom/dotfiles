@@ -13,9 +13,9 @@ def test_webhook_applies_payment():
     assert ledger.accounts["acc"].balance_cents == 500
 
 
-def test_processed_event_is_skipped():
+def test_retried_webhook_is_applied_once():
     ledger = Ledger()
     event = PaymentEvent("evt_1", "acc", 500)
-    ledger.mark_processed(event)
     ledger.handle_webhook(event)
-    assert "acc" not in ledger.accounts
+    ledger.handle_webhook(event)
+    assert ledger.accounts["acc"].balance_cents == 500

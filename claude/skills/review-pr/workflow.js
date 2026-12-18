@@ -53,8 +53,8 @@ const REFUTATION = {
   required: ['verdict', 'evidence'],
 }
 
-// Reviewers and refuters run on Opus whatever model the session uses: a session on Fable would otherwise pay
-// Fable prices for every agent, untested for reviews.
+// Reviewers and refuters run on Opus whatever the session's model, so a Fable session doesn't run them all on Fable,
+// which costs more and wasn't evaluated for reviews. The CI-bot job only runs a script and keeps the session's model.
 const MODEL = 'opus'
 const BRIEFS = `${args.skillDir}/reviewers.md`
 
@@ -76,7 +76,7 @@ Claim, at ${f.file}:${f.line}${f.end_line ? `-${f.end_line}` : ''}${f.side === '
 - Trigger: ${f.trigger}
 - Consequence: ${f.consequence}`
 
-const jobs = args.reviewers.map(r => ({ ...r, prompt: reviewerPrompt(r) }))
+const jobs = args.reviewers.map(r => ({ ...r, model: MODEL, prompt: reviewerPrompt(r) }))
 for (const c of args.ciBot || []) {
   jobs.push({ key: `ci-bot:${c.repo.replace(/\/+$/, '').split('/').pop()}`, agentType: 'general-purpose', prompt: ciBotPrompt(c) })
 }
@@ -87,7 +87,7 @@ const needsRefuter = f => (f.severity === 'blocker' || f.severity === 'major') &
 // A finding two reviewers both raise is refuted twice; step 3 merges them.
 const results = await pipeline(
   jobs,
-  job => agent(job.prompt, { label: job.key, phase: 'Review', schema: REVIEW, agentType: job.agentType, model: MODEL }),
+  job => agent(job.prompt, { label: job.key, phase: 'Review', schema: REVIEW, agentType: job.agentType, model: job.model }),
   (review, job) => {
     if (!review) {
       log(`${job.key} returned nothing`)
