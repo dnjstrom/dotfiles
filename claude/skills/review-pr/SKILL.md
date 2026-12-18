@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context and architecture reviewers plus specialists, verifying every finding before posting inline comments as one GitHub review without waiting for approval; a review with no comments waits for Daniel to approve the PR, or with `--unattended` (started by `supervisor`) approves it when the risk is medium or lower and escalates otherwise. The PR's Slack review request gets a `comment` reaction when comments are posted and an `approved` one on approval. Daniel's own PRs and local work get a stricter self-review, presented locally, which also runs the repo's CI review bot prompt locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
+description: Review a GitHub pull request, or Daniel's local branch or uncommitted work, with parallel bug, context, architecture and claims reviewers plus specialists, verifying every finding before posting inline comments as one GitHub review without waiting for approval; a review with no comments waits for Daniel to approve the PR, or with `--unattended` (started by `supervisor`) approves it when the risk is medium or lower and escalates otherwise. The PR's Slack review request gets a `comment` reaction when comments are posted and an `approved` one on approval. Daniel's own PRs and local work get a stricter self-review, presented locally, which also runs the repo's CI review bot prompt locally. Use when asked to review a PR (URL or number) or local changes, and as the review step of `/ship`'s and `address-pr-comments`' review loops.
 argument-hint: [PR URL | owner/repo#number | local branch | repo path]
 ---
 
@@ -99,7 +99,7 @@ worth the author's time. Steps 2–4 say where the two differ.
 
 ## 2. Run the reviewers
 
-Three core reviewers always run. Specialists join only when the diff
+Four core reviewers always run. Specialists join only when the diff
 touches their area. Decide which ones from the changed files and their
 contents, and tell the user which were triggered and why. Each reviewer
 is briefed with the shared brief, the finding format and its own section
@@ -107,7 +107,9 @@ from [reviewers.md](reviewers.md).
 
 Scale to the PR. For someone else's small, low-risk change (roughly <50
 changed lines, no shared code, no specialist triggers), review it
-yourself, without agents, against the core checklists in reviewers.md.
+yourself, without agents, against the core checklists in reviewers.md:
+read the diff before the description, then check the description's
+claims as the claims reviewer would.
 Otherwise, and always for a self-review, run the reviewers with the
 [workflow](workflow.js): the Workflow tool with `name` `review-pr` (it's
 installed as a saved workflow; a `scriptPath` into this skill is
@@ -116,7 +118,9 @@ refused) and `args`:
 - `skillDir`: this skill's base directory.
 - `brief`: the shared brief's facts (reviewers.md, *Shared brief*), and
   whether this is a self-review. The reviewers read the brief's rules
-  and their sections from reviewers.md themselves.
+  and their sections from reviewers.md themselves. Keep the PR
+  description, commit messages and ticket out of it, and give them in
+  `extra` only to the architecture, claims and design reviewers.
 - `intent` and `codeAt`: the PR intent and where to read the code at the
   head SHA, in a sentence each, for the refuters.
 - `reviewers`: one `{key, section, agentType}` per chosen reviewer, with
@@ -124,7 +128,10 @@ refused) and `args`:
   below. Above roughly 1,500 changed lines or 30 files (generated files
   excluded), split the diff-bug reviewer by top-level area: one entry
   per area, with an `extra` naming the area and summarising the whole PR
-  in a paragraph. Give the architecture reviewer, in `extra`, what its
+  in a paragraph. For a risky PR (the security or data reviewer is
+  triggered, or a background job writes data), add a second diff-bug
+  entry whose `extra` tells it to read the changed files in reverse
+  order: a second independent pass finds bugs the first missed. Give the architecture reviewer, in `extra`, what its
   section says to tell it for this kind of review, and the design
   reviewer the app URL, sign-in and screenshots.
 - `ciBot`: see *CI bot* below; otherwise `[]`.
@@ -143,6 +150,9 @@ the refuter's verdict on those it checked, and its notes.
   tests.
 - **Architecture reviewer** (`code-reviewer`): root cause, proportion,
   coupling and changeability, fit, risks and missing decisions.
+- **Claims reviewer** (`general-purpose`): every guarantee the
+  description, commits, ticket or new code comments make, checked
+  against the code.
 
 ### Specialists (only when triggered)
 
@@ -152,7 +162,9 @@ its area, not only when it clearly does.
 - **Security reviewer:** changes to auth and permissions, session
   handling, handling of untrusted input (request params, webhooks, file
   uploads, URLs), redirects, secrets, personal data, logging/telemetry,
-  or tenant/org scoping.
+  or tenant/org scoping. Also when data from outside the company
+  (visitor UTM values, customer-entered text, third-party payloads) that
+  was stored earlier now reaches Slack, email, HTML, logs or queries.
 - **Data and compatibility reviewer:** schema or migration files, ORM
   models, API request/response types, queue or event payloads, shared
   contracts between services, or config and feature-flag defaults.
@@ -267,9 +279,9 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     goes wrong. "This could be a problem" doesn't pass.
   - **Reachable:** the trigger can happen in practice, given the actual
     callers, data and deployment, not just in principle.
-  - **Caused by this PR:** the PR introduces it, makes it reachable, or
-    makes it worse. Pre-existing problems the PR only sits near don't
-    count.
+  - **Caused by this PR:** the PR introduces it, makes it reachable,
+    makes it worse, or newly relies on it. Pre-existing problems the PR
+    only sits near don't count.
   - **Actionable:** the author can do something specific about it in
     this PR, or in a named follow-up.
   - **Matters if merged unchanged:** leaving it as it is would cause a
@@ -291,7 +303,12 @@ Treat reviewer output as claims, not facts. Before drafting comments:
   - UI defects a user would notice as broken: broken layout, missing
     loading, empty or error states, controls that can't be reached or
     used, or clear departures from the linked design
-  - security or privacy leaks
+  - security or privacy leaks, and access or exposure wider than the
+    change needs
+  - guarantees the description, commits or comments claim that the code
+    doesn't uphold
+  - two places that must agree but don't (client and server, two
+    services reading the same data)
   - unverified risky assumptions (phrase these as questions)
   - test gaps that leave the PR's main behaviour unprotected, so a
     plausible regression of it would pass CI

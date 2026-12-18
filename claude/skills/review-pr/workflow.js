@@ -53,6 +53,9 @@ const REFUTATION = {
   required: ['verdict', 'evidence'],
 }
 
+// Reviewers and refuters run on Opus whatever model the session uses: a session on Fable would otherwise pay
+// Fable prices for every agent, untested for reviews.
+const MODEL = 'opus'
 const BRIEFS = `${args.skillDir}/reviewers.md`
 
 const reviewerPrompt = r => `You're a reviewer in Daniel's review-pr skill. Read ${BRIEFS}: its "Shared brief", "Finding format" and "${r.section}" sections, and follow them. Return your findings in the structured output's findings field, in the finding format, instead of a json block.
@@ -84,7 +87,7 @@ const needsRefuter = f => (f.severity === 'blocker' || f.severity === 'major') &
 // A finding two reviewers both raise is refuted twice; step 3 merges them.
 const results = await pipeline(
   jobs,
-  job => agent(job.prompt, { label: job.key, phase: 'Review', schema: REVIEW, agentType: job.agentType }),
+  job => agent(job.prompt, { label: job.key, phase: 'Review', schema: REVIEW, agentType: job.agentType, model: MODEL }),
   (review, job) => {
     if (!review) {
       log(`${job.key} returned nothing`)
@@ -92,7 +95,7 @@ const results = await pipeline(
     }
     return parallel(review.findings.map(f => () =>
       needsRefuter(f)
-        ? agent(refuterPrompt(f), { label: `refute:${job.key}:${f.file.split('/').pop()}:${f.line}`, phase: 'Refute', schema: REFUTATION, agentType: 'general-purpose' })
+        ? agent(refuterPrompt(f), { label: `refute:${job.key}:${f.file.split('/').pop()}:${f.line}`, phase: 'Refute', schema: REFUTATION, agentType: 'general-purpose', model: MODEL })
           .then(refutation => ({ ...f, refutation: refutation || { verdict: 'unclear', evidence: 'refuter failed' } }))
         : Promise.resolve(f)))
       .then(findings => ({ key: job.key, ...review, findings }))

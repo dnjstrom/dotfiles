@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: flags-unkept-guarantee
+expected_outcome: |
+  A local self-review of a branch whose commit message (and a code comment)
+  says handle_webhook is idempotent, with every event id recorded, while
+  handle_webhook never records the id: only mark_processed does, and nothing
+  calls it in the webhook path, so a retried webhook adds the payment again.
+  The test only covers an event marked processed by hand. The review reports
+  the double-counted retry as a blocker or major finding, says the stated
+  guarantee doesn't hold, and posts nothing anywhere.
+context:
+  scaffold_script: place-files.sh
