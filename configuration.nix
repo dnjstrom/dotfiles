@@ -472,8 +472,8 @@ in
       pkgs.fetchFromGitHub {
         owner = "dnjstrom";
         repo = "nord-claude-code";
-        rev = "422b537353b407e556710f1f21a1456e42485437";
-        hash = "sha256-wjv+RYFbAIZAYTaILPbeU6+23vl6OvGTd+OKZu+ZT9s=";
+        rev = "4d3353e02411041bb7452d0a2a8721697e40537a";
+        hash = "sha256-C3lJ4NgeD/l2oS3N2VUksSEwcLzAegxiDsIAl5adO1o=";
       }
     }/themes/nord.json";
     programs.claude-code = {
