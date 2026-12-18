@@ -123,11 +123,10 @@ Otherwise, run the reviewers with the [workflow](workflow.js): the
 Workflow tool with `name` `review-pr` (it's installed as a saved
 workflow; a `scriptPath` into this skill is refused) and `args` below.
 If the saved workflow isn't found or won't run, start the same
-reviewers with the Agent tool and `model: "opus"`, all in one message
-(in a self-review,
-plus one agent per `ciBot` entry, on the session's model, that runs
-scripts/ci_bot_review.py as workflow.js's ciBot prompt does), refute as
-in step 3, and tell the user the workflow was missing.
+reviewers with the Agent tool and `model: "opus"`, all in one message.
+In a self-review, add one agent per `ciBot` entry, on the session's
+model, that runs scripts/ci_bot_review.py as workflow.js's ciBot prompt
+does. Refute as in step 3, and tell the user the workflow didn't run.
 
 `args`:
 
