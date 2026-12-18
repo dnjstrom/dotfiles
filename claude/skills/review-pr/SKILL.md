@@ -113,9 +113,9 @@ below.
 
 For someone else's small, low-risk change (roughly <50 changed lines,
 no shared code, no specialist triggers), skip the workflow: one
-Agent-tool agent with `model: "opus"` reviews the code against the
-diff-bug and context checklists in reviewers.md, given the neutral
-intent, not the description. Then check the description's guarantees
+Agent-tool agent with `model: "opus"` reviews the code, given the
+neutral intent and the shared brief, finding format and diff-bug and
+context checklists in reviewers.md, not the description. Then check the description's guarantees
 yourself as the claims reviewer would, and judge the architecture
 checklist for a verdict.
 

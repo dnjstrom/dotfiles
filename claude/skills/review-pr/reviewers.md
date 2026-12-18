@@ -90,8 +90,8 @@ ranked by severity:
 - Rate these at least `major` when you can name a reachable trigger,
   however small the window or unlikely the input looks. A style or
   naming point never qualifies.
-  - A guarantee the PR description, a commit message, the ticket or a
-    code comment makes that the code doesn't keep: a lock that doesn't
+  - A guarantee the PR description, a commit message, the ticket, the
+    plan or a code comment makes that the code doesn't keep: a lock that doesn't
     keep out what it says, a case "that can't happen" that can,
     validation, idempotency or isolation that isn't there.
   - A flaw that existed before but that the PR now relies on or makes
