@@ -99,21 +99,23 @@ worth the author's time. Steps 2–4 say where the two differ.
 
 ## 2. Run the reviewers
 
-Four core reviewers always run. Specialists join only when the diff
+Four core reviewers run, except on the small-PR path below. Specialists join only when the diff
 touches their area. Decide which ones from the changed files and their
 contents, and tell the user which were triggered and why. Each reviewer
 is briefed with the shared brief, the finding format and its own section
 from [reviewers.md](reviewers.md).
 
-A self-review always runs the workflow below, however small the diff:
-invoking this skill, or a review loop calling it, is the go-ahead.
+A self-review always runs the workflow below, however small the diff
+(later review-loop rounds follow local-mode.md): invoking this skill,
+or a review loop calling it, is the go-ahead.
 
 For someone else's small, low-risk change (roughly <50 changed lines,
 no shared code, no specialist triggers), skip the workflow: one
 Agent-tool agent with `model: "opus"` reviews the code against the
 diff-bug and context checklists in reviewers.md, given the neutral
 intent, not the description. Then check the description's guarantees
-yourself as the claims reviewer would.
+yourself as the claims reviewer would, and judge the architecture
+checklist for a verdict.
 
 Otherwise, run the reviewers with the [workflow](workflow.js): the
 Workflow tool with `name` `review-pr` (it's installed as a saved
@@ -132,7 +134,8 @@ Agent tool and `model: "opus"`, all in one message, refute as in step
   messages, ticket, plan and existing review threads out of it, and give
   them in `extra` only to the architecture, claims and design reviewers.
 - `intent` and `codeAt`: the same neutral intent, and where to read the
-  code at the head SHA, for the refuters.
+  code at the head SHA and whether the trust rule allows running it,
+  for the refuters.
 - `reviewers`: one `{key, section, agentType}` per chosen reviewer, with
   `section` its heading in reviewers.md and `agentType` the one named
   below. Above roughly 1,500 changed lines or 30 files (generated files
@@ -250,8 +253,9 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     claim, not the reviewer's reasoning. Drop what came back `refuted`
     after checking its evidence; downgrade `unclear` to a question. A
     duplicate refuted by one refuter and upheld by another is
-    `unclear`. When you reviewed a small PR yourself, or a finding moved
-    or changed with new commits, launch refuters for those findings
+    `unclear`. When the workflow didn't run (a small PR, or the saved
+    workflow was missing), or a finding moved or changed with new
+    commits, launch refuters for those findings
     with the Agent tool and `model: "opus"`, all in a single message.
   - Re-rate every finding against the at-least-major cases in
     reviewers.md, *Finding format*. Give each one this raises to `major`
@@ -382,8 +386,8 @@ Present in the terminal:
 3. **Suggestions,** each with file:line and a fix.
 4. **Assumptions, risks and missing decisions** the change surfaced.
 5. **Claims checked:** the guarantees found to hold, one line each,
-   from the claims reviewer's notes or your own check on a small PR. In
-   a later loop round, only those re-checked against the new changes.
+   from the claims reviewer's notes. In a later loop round, only those
+   re-checked against the new changes.
 6. **Summary:** the short `explain` summary from step 2.
 7. **Dropped** findings, from step 3, including any moot pending rework
    and the refuted CI bot findings with their explanations.

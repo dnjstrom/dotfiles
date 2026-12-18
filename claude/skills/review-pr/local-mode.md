@@ -66,11 +66,12 @@ on, the previous round's findings. In that case:
 - **Round 1** runs every reviewer step 2 calls for.
 - **Later rounds** review only the changes since the previous round,
   plus whether its blockers were resolved. Rerun only the reviewers that
-  raised blockers, giving each its own earlier findings, and check the
-  rest of the new changes against the core checklists in
-  [reviewers.md](reviewers.md), handing that check to one Agent-tool
-  agent with `model: "opus"` in a session not on Opus. Run the
-  full set again only if the changes since the previous round go beyond
+  raised blockers, giving each its own earlier findings. Hand the rest
+  of the new changes to one Agent-tool agent with `model: "opus"`, the
+  neutral intent and the diff-bug and context checklists in
+  [reviewers.md](reviewers.md); then re-check yourself the plan's
+  guarantees the new changes touch, for *Claims checked*. Run the full
+  set again only if the changes since the previous round go beyond
   fixing its findings.
 - Skip the `explain` summary (step 2) and the offer to apply fixes at
   the end of step 4: return the findings to the caller, which fixes

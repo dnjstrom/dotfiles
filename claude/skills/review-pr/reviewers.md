@@ -138,6 +138,10 @@ changes.
   `CLAUDE.md`/`AGENTS.md`/`CONTRIBUTING.md` or a repo review skill. Quote
   the exact rule in `rule`, and only apply a guidance file to files in
   its own directory or below.
+- Other repositories where the change's effect lands: the consumer of
+  an API or event, the service that reads the same data. Read their
+  clones in ~/Dema.ai/repositories, else `gh api
+  repos/demaai/<repo>/contents/<path>`.
 - Run the relevant tests and type check if the trust rule allows. A
   failing CI check is not a finding in itself; when one points at a bug
   in the change, report that bug.
@@ -178,10 +182,9 @@ code.
 
 - List every guarantee the PR description, the commit messages, the
   ticket, the plan and the code comments the PR adds make about
-  behaviour: that
-  something is locked, validated, idempotent, retried, isolated per
-  tenant or per item, matches another system, can't happen, or is
-  handled. Skip statements of intent ("adds a cron job").
+  behaviour: that something is locked, validated, idempotent, retried,
+  isolated per tenant or per item, matches another system, can't
+  happen, or is handled. Skip statements of intent ("adds a cron job").
 - For each one, read the code that would have to uphold it, end to end,
   including the other service or module it relies on. A database lock
   keeps out only what it locks; a validation covers only the paths that
@@ -278,11 +281,13 @@ it.
 Its job is to try to show the claim is false. Look for a guard or
 validation upstream, callers that never pass the triggering input, a
 type or framework guarantee, an existing test that covers the case, or
-a code comment or test showing the behaviour is intended. Don't read
-the PR description, commit messages or ticket: a guarantee stated there
-is not evidence that the code keeps it. If the claim can be checked
-cheaply with a test or a small script and the trust rule allows running
-code, check it.
+a test showing the behaviour is intended. Don't read the PR
+description, commit messages or ticket, and treat a code comment that
+states a guarantee as a claim to check, not evidence that the code
+keeps it. If the claim can be checked cheaply with a test or a small
+script and the trust rule allows running code (you're told whether it
+does), check it. Don't post anything or modify the checkout: write any
+scratch test outside it.
 
 Reply with one line: `holds`, `refuted` or `unclear`, then the evidence
 (file:line, test output) in a few sentences.
