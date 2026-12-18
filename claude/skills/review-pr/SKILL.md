@@ -122,8 +122,9 @@ checklist for a verdict.
 Otherwise, run the reviewers with the [workflow](workflow.js): the
 Workflow tool with `name` `review-pr` (it's installed as a saved
 workflow; a `scriptPath` into this skill is refused) and `args` below.
-If the saved workflow isn't found, start the same reviewers with the
-Agent tool and `model: "opus"`, all in one message (in a self-review,
+If the saved workflow isn't found or won't run, start the same
+reviewers with the Agent tool and `model: "opus"`, all in one message
+(in a self-review,
 plus one agent per `ciBot` entry, on the session's model, that runs
 scripts/ci_bot_review.py as workflow.js's ciBot prompt does), refute as
 in step 3, and tell the user the workflow was missing.
@@ -356,8 +357,9 @@ Treat reviewer output as claims, not facts. Before drafting comments:
 - Raise everything that clears the bar in this round, so the author
   doesn't meet new points on a re-review. If more than ~6 survive, cut
   the lowest-value ones, never a reachable case from the at-least-major
-  list. When in doubt, leave it out: a false or low-value comment costs the author more than a missed minor one, and
-  erodes trust in the rest.
+  list. When in doubt, leave it out: a false or low-value comment costs
+  the author more than a missed minor one, and erodes trust in the
+  rest.
 - **Re-review:** comment on the commits since Daniel's last review and
   on whether earlier threads were addressed. On code that was already
   there at that review, raise only `blocker` findings.
