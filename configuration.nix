@@ -119,6 +119,7 @@ in
       "obsidian"
       "drata-agent"
       "sonos"
+      "logitech-camera-settings"
     ];
   };
 
