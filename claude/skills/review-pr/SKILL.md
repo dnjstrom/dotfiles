@@ -100,9 +100,9 @@ worth the author's time. Steps 2–4 say where the two differ.
 ## 2. Run the reviewers
 
 Four core reviewers run, except on the small-PR path below.
-Specialists join only when the diff touches their area. Decide which ones from the changed files and their
-contents, and tell the user which were triggered and why. Each reviewer
-is briefed with the shared brief, the finding format and its own section
+Specialists join only when the diff touches their area. Decide which
+ones from the changed files and their contents, and tell the user which
+were triggered and why. Each reviewer is briefed with the shared brief, the finding format and its own section
 from [reviewers.md](reviewers.md).
 
 A self-review always runs the workflow below, however small the diff

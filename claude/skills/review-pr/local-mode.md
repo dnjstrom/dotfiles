@@ -71,9 +71,9 @@ on, the previous round's findings. In that case:
   neutral intent, and the shared brief, finding format and diff-bug and
   context checklists in [reviewers.md](reviewers.md). Then re-check
   yourself the plan's guarantees the new changes touch, and any new
-  guarantee the new commits' messages make, for *Claims checked*. Run the full
-  set again only if the changes since the previous round go beyond
-  fixing its findings.
+  guarantee the new commits' messages make, for *Claims checked*. Run
+  the full set again only if the changes since the previous round go
+  beyond fixing its findings.
 - Skip the `explain` summary (step 2) and the offer to apply fixes at
   the end of step 4: return the findings to the caller, which fixes
   them and starts the next round.
