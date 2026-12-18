@@ -102,12 +102,14 @@ worth the author's time. Steps 2–4 say where the two differ.
 Four core reviewers run, except on the small-PR path below.
 Specialists join only when the diff touches their area. Decide which
 ones from the changed files and their contents, and tell the user which
-were triggered and why. Each reviewer is briefed with the shared brief, the finding format and its own section
-from [reviewers.md](reviewers.md).
+were triggered and why. Each reviewer is briefed with the shared brief,
+the finding format and its own section from [reviewers.md](reviewers.md).
 
 A self-review always runs the workflow below, however small the diff
 (later review-loop rounds follow local-mode.md): invoking this skill,
-or a review loop calling it, is the go-ahead.
+or a review loop calling it, is the go-ahead. Never review alone
+instead: if the Workflow tool holds back, use the Agent-tool fallback
+below.
 
 For someone else's small, low-risk change (roughly <50 changed lines,
 no shared code, no specialist triggers), skip the workflow: one
@@ -122,9 +124,9 @@ Workflow tool with `name` `review-pr` (it's installed as a saved
 workflow; a `scriptPath` into this skill is refused) and `args` below.
 If the saved workflow isn't found, start the same reviewers with the
 Agent tool and `model: "opus"`, all in one message (in a self-review,
-plus one agent per `ciBot` entry that runs scripts/ci_bot_review.py as
-workflow.js's ciBot prompt does), refute as in step 3, and tell the
-user the workflow was missing.
+plus one agent per `ciBot` entry, on the session's model, that runs
+scripts/ci_bot_review.py as workflow.js's ciBot prompt does), refute as
+in step 3, and tell the user the workflow was missing.
 
 `args`:
 
@@ -168,7 +170,7 @@ the refuter's verdict on those it checked, and its notes.
 - **Architecture reviewer** (`code-reviewer`): root cause, proportion,
   coupling and changeability, fit, risks and missing decisions.
 - **Claims reviewer** (`general-purpose`): every guarantee the
-  description, commits, ticket or new code comments make, checked
+  description, commits, ticket, plan or new code comments make, checked
   against the code.
 
 ### Specialists (only when triggered)
@@ -354,8 +356,7 @@ Treat reviewer output as claims, not facts. Before drafting comments:
 - Raise everything that clears the bar in this round, so the author
   doesn't meet new points on a re-review. If more than ~6 survive, cut
   the lowest-value ones, never a reachable case from the at-least-major
-list. When in doubt, leave it out: a false or
-  low-value comment costs the author more than a missed minor one, and
+  list. When in doubt, leave it out: a false or low-value comment costs the author more than a missed minor one, and
   erodes trust in the rest.
 - **Re-review:** comment on the commits since Daniel's last review and
   on whether earlier threads were addressed. On code that was already
