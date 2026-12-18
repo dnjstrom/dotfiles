@@ -105,24 +105,32 @@ contents, and tell the user which were triggered and why. Each reviewer
 is briefed with the shared brief, the finding format and its own section
 from [reviewers.md](reviewers.md).
 
-Scale to the PR. For someone else's small, low-risk change (roughly <50
-changed lines, no shared code, no specialist triggers), review it
-without the workflow, against the core checklists in reviewers.md: judge
-the diff on its own first, then check the description's guarantees as
-the claims reviewer would. In a session not on Opus, hand that review
-to one Agent-tool agent with `model: "opus"`.
-Otherwise, and always for a self-review, run the reviewers with the
-[workflow](workflow.js): the Workflow tool with `name` `review-pr` (it's
-installed as a saved workflow; a `scriptPath` into this skill is
-refused) and `args`:
+A self-review always runs the workflow below, however small the diff:
+invoking this skill, or a review loop calling it, is the go-ahead.
+
+For someone else's small, low-risk change (roughly <50 changed lines,
+no shared code, no specialist triggers), skip the workflow: one
+Agent-tool agent with `model: "opus"` reviews the code against the
+diff-bug and context checklists in reviewers.md, given the neutral
+intent, not the description. Then check the description's guarantees
+yourself as the claims reviewer would.
+
+Otherwise, run the reviewers with the [workflow](workflow.js): the
+Workflow tool with `name` `review-pr` (it's installed as a saved
+workflow; a `scriptPath` into this skill is refused) and `args` below.
+If the saved workflow isn't found, start the same reviewers with the
+Agent tool and `model: "opus"`, all in one message, refute as in step
+3, and tell the user the workflow was missing.
+
+`args`:
 
 - `skillDir`: this skill's base directory.
 - `brief`: the shared brief's facts (reviewers.md, *Shared brief*),
   including its one-sentence neutral intent, and whether this is a
   self-review. The reviewers read the brief's rules and their sections
   from reviewers.md themselves. Keep the PR description, commit
-  messages, ticket and plan out of it, and give them in `extra` only to
-  the architecture, claims and design reviewers.
+  messages, ticket, plan and existing review threads out of it, and give
+  them in `extra` only to the architecture, claims and design reviewers.
 - `intent` and `codeAt`: the same neutral intent, and where to read the
   code at the head SHA, for the refuters.
 - `reviewers`: one `{key, section, agentType}` per chosen reviewer, with
@@ -196,7 +204,7 @@ repo without a bot returns none.
 While they run, tell the user what each reviewer covers. Don't predict
 results. Then invoke the `explain` skill with the Skill tool on the PR
 (its URL, or in local mode the branch's ticket or the branch), even
-when reviewing the PR yourself without agents. It's read-only, so it
+when a small PR is reviewed without the workflow. It's read-only, so it
 can run alongside the reviewers. From its output, keep a short summary
 for step 4: the goal, and what this PR changes towards it, in a few
 sentences. Add other PRs or what's not covered yet only when they
@@ -245,6 +253,9 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     `unclear`. When you reviewed a small PR yourself, or a finding moved
     or changed with new commits, launch refuters for those findings
     with the Agent tool and `model: "opus"`, all in a single message.
+  - Re-rate every finding against the at-least-major cases in
+    reviewers.md, *Finding format*. Give each one this raises to `major`
+    a refuter as above.
   - Check `minor` and `nit` findings yourself: re-read the cited code at
     the head commit and look for what would make each a non-issue.
   - If a claim hinges on runtime behaviour nobody can confirm, downgrade
@@ -370,8 +381,9 @@ Present in the terminal:
    open and why.
 3. **Suggestions,** each with file:line and a fix.
 4. **Assumptions, risks and missing decisions** the change surfaced.
-5. **Claims checked:** the guarantees the claims reviewer found to hold,
-   one line each, from its notes.
+5. **Claims checked:** the guarantees found to hold, one line each,
+   from the claims reviewer's notes or your own check on a small PR. In
+   a later loop round, only those re-checked against the new changes.
 6. **Summary:** the short `explain` summary from step 2.
 7. **Dropped** findings, from step 3, including any moot pending rework
    and the refuted CI bot findings with their explanations.
@@ -425,7 +437,8 @@ The report, in this order:
   what the PR is for before reading the comments
 - the comments as a compact table (file:line → point, severity, and how
   it was established: reproduced, confirmed or question)
-- the guarantees the claims reviewer found to hold, one line each
+- the guarantees found to hold, one line each (claims reviewer, or your
+  own check on a small PR)
 - the review URL, once posted
 - the Slack request messages marked `comment` or `approved`, or that
   none was found

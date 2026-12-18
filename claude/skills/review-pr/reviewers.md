@@ -20,15 +20,14 @@ Pass the sections as written; don't paraphrase them.
 
 Give every reviewer the head SHA (or, in local mode, the repo path,
 merge-base SHA and whether uncommitted and untracked files are in
-scope), where to read the code, the repo guidance files found, existing
-review threads, and the generated files left out of scope.
+scope), where to read the code, the repo guidance files found, and the
+generated files left out of scope.
 
-The PR description, commit messages, ticket and plan go only to the
-architecture, claims and design reviewers. Give the others the intent
-as one neutral sentence of your own about what the change is for,
-without the guarantees the description makes: reviewers told a change
-is safe find fewer of its bugs. Tell them not to read the description,
-commit messages or ticket themselves.
+The PR description, commit messages, ticket, plan and existing review
+threads go only to the architecture, claims and design reviewers. Give
+the others the intent as one neutral sentence of your own about what
+the change is for, without the guarantees the description makes:
+reviewers told a change is safe find fewer of its bugs.
 
 Tell them:
 
@@ -52,6 +51,9 @@ Tell them:
   polish, test hygiene and style or copy conventions.
 - In a self-review, also report nits, small cleanups and comment
   discipline.
+- If you were given only the neutral intent, don't read the PR
+  description, commit messages, ticket, plan or review threads
+  yourself.
 
 ## Finding format
 
@@ -89,9 +91,9 @@ ranked by severity:
   however small the window or unlikely the input looks. A style or
   naming point never qualifies.
   - A guarantee the PR description, a commit message, the ticket or a
-    code comment makes that the code doesn't uphold: a lock that doesn't keep out
-    what it says, a case "that can't happen" that can, validation,
-    idempotency or isolation that isn't there.
+    code comment makes that the code doesn't keep: a lock that doesn't
+    keep out what it says, a case "that can't happen" that can,
+    validation, idempotency or isolation that isn't there.
   - A flaw that existed before but that the PR now relies on or makes
     reachable: an id that was only a React key and now looks rows up.
   - Access or exposure wider than the change needs: personal data,
@@ -119,7 +121,8 @@ failure scenario.
   loops or fetches, needless re-renders.
 
 For very large PRs, run one diff-bug reviewer per top-level area, each
-also given a one-paragraph summary of the whole PR.
+also given a one-paragraph summary, from the diff, of what the whole PR
+changes.
 
 ## Context reviewer
 
@@ -174,7 +177,8 @@ author, and assumptions, risks and missing decisions.
 code.
 
 - List every guarantee the PR description, the commit messages, the
-  ticket and the code comments the PR adds make about behaviour: that
+  ticket, the plan and the code comments the PR adds make about
+  behaviour: that
   something is locked, validated, idempotent, retried, isolated per
   tenant or per item, matches another system, can't happen, or is
   handled. Skip statements of intent ("adds a cron job").
@@ -267,16 +271,18 @@ user meets it, not just the code that draws it.
 ## Refuter
 
 `general-purpose`, one per finding. Give it only the claim (trigger and
-consequence), the file:line, the neutral intent and where to read the code at
-the head SHA, not the reasoning or the reviewer that produced it.
+consequence), the file:line, the neutral intent and where to read the
+code at the head SHA, not the reasoning or the reviewer that produced
+it.
 
 Its job is to try to show the claim is false. Look for a guard or
 validation upstream, callers that never pass the triggering input, a
 type or framework guarantee, an existing test that covers the case, or
-a comment or ticket showing the behaviour is intended. A description or
-comment stating a guarantee is not evidence that the code keeps it. If
-the claim can be checked cheaply with a test or a small script and the
-trust rule allows running code, check it.
+a code comment or test showing the behaviour is intended. Don't read
+the PR description, commit messages or ticket: a guarantee stated there
+is not evidence that the code keeps it. If the claim can be checked
+cheaply with a test or a small script and the trust rule allows running
+code, check it.
 
 Reply with one line: `holds`, `refuted` or `unclear`, then the evidence
 (file:line, test output) in a few sentences.

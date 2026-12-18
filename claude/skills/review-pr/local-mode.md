@@ -41,7 +41,8 @@ Local mode is always a self-review: nothing goes to GitHub or Linear.
   intent is still unclear, ask before reviewing rather than guessing.
   Route it as SKILL.md step 2 routes a PR description: the commit
   messages, ticket and a caller's plan go only to the architecture,
-  claims and design reviewers.
+  claims and design reviewers. The CI bot keeps its own inputs, as in
+  CI.
 - Find repo review guidance and skip generated files as in PR mode.
 - The code is Daniel's, so the trust rule doesn't apply: run the
   relevant tests, type check and linters in place. Note any failures.
@@ -66,8 +67,9 @@ on, the previous round's findings. In that case:
 - **Later rounds** review only the changes since the previous round,
   plus whether its blockers were resolved. Rerun only the reviewers that
   raised blockers, giving each its own earlier findings, and check the
-  rest of the new changes yourself against the core checklists in
-  [reviewers.md](reviewers.md). Run the
+  rest of the new changes against the core checklists in
+  [reviewers.md](reviewers.md), handing that check to one Agent-tool
+  agent with `model: "opus"` in a session not on Opus. Run the
   full set again only if the changes since the previous round go beyond
   fixing its findings.
 - Skip the `explain` summary (step 2) and the offer to apply fixes at

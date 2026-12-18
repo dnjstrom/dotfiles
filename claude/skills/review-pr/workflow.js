@@ -11,7 +11,7 @@ export const meta = {
 // {
 //   skillDir: string,   // where reviewers.md and scripts/ are
 //   brief: string,      // the shared brief's facts (reviewers.md, *Shared brief*)
-//   intent: string,     // the PR intent, for refuters
+//   intent: string,     // one neutral sentence on what the change is for, without its guarantees, for refuters
 //   codeAt: string,     // where to read the code at the head SHA, for refuters
 //   reviewers: [{ key, section, agentType, extra? }],
 //   ciBot: [{ repo, base, intent? }],  // one per reviewed repo; [] for none
@@ -70,7 +70,7 @@ Exit code 3 means the repo has no bot: return no findings, and say so in notes. 
 
 const refuterPrompt = f => `You're a refuter in Daniel's review-pr skill. Read the "Refuter" section of ${BRIEFS} and follow it.
 
-PR intent: ${args.intent}
+Intent: ${args.intent}
 Code: ${args.codeAt}
 Claim, at ${f.file}:${f.line}${f.end_line ? `-${f.end_line}` : ''}${f.side === 'LEFT' ? ' (base side)' : ''}:
 - Trigger: ${f.trigger}
