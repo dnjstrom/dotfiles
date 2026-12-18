@@ -435,23 +435,12 @@ in
     programs.fzf = {
       enable = true;
       enableZshIntegration = true;
-      # fzf's default colours, each swapped for the terminal colour nearest in
-      # hue, so fzf follows Alacritty's Nord palette instead of fixed
-      # 256-colour greys and pinks.
-      colors = {
-        "bg+" = "black"; # 236, dark grey
-        "fg+" = "bright-white"; # 254, white
-        hl = "green"; # 108, green
-        "hl+" = "green"; # 151, light green
-        gutter = "black"; # matches bg+
-        pointer = "red"; # 161, pink-red
-        marker = "magenta"; # 168, pink
-        prompt = "blue"; # 110, blue
-        info = "yellow"; # 144, khaki
-        spinner = "magenta"; # 135, purple
-        header = "cyan"; # 109, teal
-        border = "bright-black"; # 59, grey
-      };
+      # fzf's built-in 16-colour scheme takes every colour from the
+      # terminal's palette (Nord, from nord-alacritty) instead of fixed
+      # 256-colour greys and pinks. It paints the selected row and gutter in
+      # bright black, which nord-alacritty raises to a light grey, so those
+      # two use black (nord1) instead.
+      defaultOptions = [ "--color=16,bg+:black,gutter:black" ];
     };
     programs.gh = {
       enable = true;
