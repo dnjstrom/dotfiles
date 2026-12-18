@@ -257,9 +257,10 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     workflow was missing), or a finding moved or changed with new
     commits, launch refuters for those findings
     with the Agent tool and `model: "opus"`, all in a single message.
-  - Re-rate every finding against the at-least-major cases in
-    reviewers.md, *Finding format*. Give each one this raises to `major`
-    a refuter as above.
+  - Re-rate every finding, `minor` and `nit` ones included, against the
+    at-least-major cases in reviewers.md, *Finding format*. A narrow
+    window or a rare input is no reason to keep one of those cases
+    minor. Give each finding this raises to `major` a refuter as above.
   - Check `minor` and `nit` findings yourself: re-read the cited code at
     the head commit and look for what would make each a non-issue.
   - If a claim hinges on runtime behaviour nobody can confirm, downgrade
