@@ -435,6 +435,23 @@ in
     programs.fzf = {
       enable = true;
       enableZshIntegration = true;
+      # fzf's default colours, each swapped for the terminal colour nearest in
+      # hue, so fzf follows Alacritty's Nord palette instead of fixed
+      # 256-colour greys and pinks.
+      colors = {
+        "bg+" = "black"; # 236, dark grey
+        "fg+" = "bright-white"; # 254, white
+        hl = "green"; # 108, green
+        "hl+" = "green"; # 151, light green
+        gutter = "black"; # matches bg+
+        pointer = "red"; # 161, pink-red
+        marker = "magenta"; # 168, pink
+        prompt = "blue"; # 110, blue
+        info = "yellow"; # 144, khaki
+        spinner = "magenta"; # 135, purple
+        header = "cyan"; # 109, teal
+        border = "bright-black"; # 59, grey
+      };
     };
     programs.gh = {
       enable = true;
@@ -455,8 +472,8 @@ in
       pkgs.fetchFromGitHub {
         owner = "dnjstrom";
         repo = "nord-claude-code";
-        rev = "9973bea390ee9457fda1f34a95b5786934134fca";
-        hash = "sha256-CmE2sh00CA76sWleRjwRgWF9EH3ZEvENj5GpoQ8XTEU=";
+        rev = "422b537353b407e556710f1f21a1456e42485437";
+        hash = "sha256-wjv+RYFbAIZAYTaILPbeU6+23vl6OvGTd+OKZu+ZT9s=";
       }
     }/themes/nord.json";
     programs.claude-code = {
@@ -1089,6 +1106,16 @@ in
 
     # Alacritty config
     xdg.configFile."alacritty/alacritty.toml".source = ./alacritty/alacritty.toml;
+    # Daniel's Nord palette (~/Code/nord-alacritty; its README lists the
+    # changes from official Nord), imported by alacritty.toml.
+    xdg.configFile."alacritty/nord.toml".source = "${
+      pkgs.fetchFromGitHub {
+        owner = "dnjstrom";
+        repo = "nord-alacritty";
+        rev = "7f3bc1ac13451d3260128923462f53949e996c25";
+        hash = "sha256-ZO+H/QdFOmypdSINAIl8syAL71aSmucg2DAqd1zyl5g=";
+      }
+    }/nord.toml";
     # Bell command used by alacritty.toml, built by flake.nix
     xdg.configFile."alacritty/play-alert-sound".source = "${
       inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.play-alert-sound
