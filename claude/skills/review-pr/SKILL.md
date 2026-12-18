@@ -99,8 +99,8 @@ worth the author's time. Steps 2–4 say where the two differ.
 
 ## 2. Run the reviewers
 
-Four core reviewers run, except on the small-PR path below. Specialists join only when the diff
-touches their area. Decide which ones from the changed files and their
+Four core reviewers run, except on the small-PR path below.
+Specialists join only when the diff touches their area. Decide which ones from the changed files and their
 contents, and tell the user which were triggered and why. Each reviewer
 is briefed with the shared brief, the finding format and its own section
 from [reviewers.md](reviewers.md).
@@ -121,8 +121,10 @@ Otherwise, run the reviewers with the [workflow](workflow.js): the
 Workflow tool with `name` `review-pr` (it's installed as a saved
 workflow; a `scriptPath` into this skill is refused) and `args` below.
 If the saved workflow isn't found, start the same reviewers with the
-Agent tool and `model: "opus"`, all in one message, refute as in step
-3, and tell the user the workflow was missing.
+Agent tool and `model: "opus"`, all in one message (in a self-review,
+plus one agent per `ciBot` entry that runs scripts/ci_bot_review.py as
+workflow.js's ciBot prompt does), refute as in step 3, and tell the
+user the workflow was missing.
 
 `args`:
 
@@ -253,10 +255,11 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     claim, not the reviewer's reasoning. Drop what came back `refuted`
     after checking its evidence; downgrade `unclear` to a question. A
     duplicate refuted by one refuter and upheld by another is
-    `unclear`. When the workflow didn't run (a small PR, or the saved
-    workflow was missing), or a finding moved or changed with new
-    commits, launch refuters for those findings
-    with the Agent tool and `model: "opus"`, all in a single message.
+    `unclear`. For findings from an agent started outside the workflow
+    (the small-PR agent, the fallback, a later loop round's code
+    check), and findings that moved or changed with new commits, launch
+    refuters with the Agent tool and `model: "opus"`, all in a single
+    message.
   - Re-rate every finding, `minor` and `nit` ones included, against the
     at-least-major cases in reviewers.md, *Finding format*. A narrow
     window or a rare input is no reason to keep one of those cases
@@ -311,7 +314,9 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     "that's intended", "doesn't matter here" or "sure, why not", drop
     it.
   - **Worth the cost:** the impact justifies the author's time to read,
-    reply and fix. A rare edge case with trivial impact doesn't.
+    reply and fix. A rare edge case with trivial impact doesn't, but a
+    case on reviewers.md's at-least-major list with a reachable trigger
+    is never dropped for being rare.
 - Questions follow the same bar. Ask only when the answer could change
   the code, and never ask what you can answer by reading the code or
   the ticket yourself.
@@ -348,7 +353,8 @@ Treat reviewer output as claims, not facts. Before drafting comments:
     comments
 - Raise everything that clears the bar in this round, so the author
   doesn't meet new points on a re-review. If more than ~6 survive, cut
-  the lowest-value ones. When in doubt, leave it out: a false or
+  the lowest-value ones, never a reachable case from the at-least-major
+list. When in doubt, leave it out: a false or
   low-value comment costs the author more than a missed minor one, and
   erodes trust in the rest.
 - **Re-review:** comment on the commits since Daniel's last review and

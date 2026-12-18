@@ -274,9 +274,9 @@ user meets it, not just the code that draws it.
 ## Refuter
 
 `general-purpose`, one per finding. Give it only the claim (trigger and
-consequence), the file:line, the neutral intent and where to read the
-code at the head SHA, not the reasoning or the reviewer that produced
-it.
+consequence), the file:line, the neutral intent, where to read the code
+at the head SHA and whether the trust rule allows running it, not the
+reasoning or the reviewer that produced it.
 
 Its job is to try to show the claim is false. Look for a guard or
 validation upstream, callers that never pass the triggering input, a

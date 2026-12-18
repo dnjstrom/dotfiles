@@ -12,7 +12,7 @@ export const meta = {
 //   skillDir: string,   // where reviewers.md and scripts/ are
 //   brief: string,      // the shared brief's facts (reviewers.md, *Shared brief*)
 //   intent: string,     // one neutral sentence on what the change is for, without its guarantees, for refuters
-//   codeAt: string,     // where to read the code at the head SHA, for refuters
+//   codeAt: string,     // where to read the code at the head SHA, and whether the trust rule allows running it, for refuters
 //   reviewers: [{ key, section, agentType, extra? }],
 //   ciBot: [{ repo, base, intent? }],  // one per reviewed repo; [] for none
 // }
