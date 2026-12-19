@@ -6,9 +6,11 @@ a long-lived access token kept in the macOS Keychain, which needs no prompt
 while the Mac is unlocked, and keeps the token out of commands and output.
 
   ha get <path>            GET /api/<path>
-  ha post <path> [json]    POST /api/<path>, body from the argument or stdin
+  ha post <path> [json]    POST /api/<path> with a JSON body
   ha ws <type> [json]      websocket command <type>, extra fields as JSON
   ha set-token             store a new token in the Keychain and 1Password
+
+Pass - as the JSON to read it from stdin.
 """
 
 import getpass
@@ -88,14 +90,11 @@ def websocket(command_type, fields, token):
 
 
 def json_argument(args, default):
-    if args:
-        text = args[0]
-    elif not sys.stdin.isatty():
-        text = sys.stdin.read()
-    else:
+    # Reads stdin only for an explicit "-": a caller's stdin can be an open
+    # pipe that never closes (Claude's Bash tool), which would hang.
+    if not args:
         return default
-    if not text.strip():
-        return default
+    text = sys.stdin.read() if args[0] == "-" else args[0]
     try:
         return json.loads(text)
     except json.JSONDecodeError as error:
