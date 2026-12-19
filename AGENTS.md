@@ -93,6 +93,10 @@ checks (`nix flake check`).
     is offline shortly after leaving the iPhone's Personal Hotspot, so macOS
     rejoins it as soon as the phone has coverage again; logs to
     `~/Library/Logs/hotspot-rejoin.log`.
+  - `homeassistant/` — `ha.py`, the `ha` command (a flake package in
+    `home.packages`) that calls Home Assistant's REST and websocket API
+    with the long-lived token from the macOS Keychain; `ha set-token`
+    stores a new token there and in Daniel's personal 1Password.
   - `zsh/` — `zshrc`, inlined via `builtins.readFile` into `programs.zsh`.
   - `git/` — `gitconfig`, referenced via `programs.git.includes`.
 

@@ -32,36 +32,35 @@
       system = "aarch64-darwin";
     in
     {
-      darwinConfigurations."${username}-${system}" =
-        inputs.nix-darwin.lib.darwinSystem {
-          inherit system;
+      darwinConfigurations."${username}-${system}" = inputs.nix-darwin.lib.darwinSystem {
+        inherit system;
 
-          # Lets configuration.nix reach other inputs (e.g. nixpkgs-unstable).
-          specialArgs = { inherit inputs; };
+        # Lets configuration.nix reach other inputs (e.g. nixpkgs-unstable).
+        specialArgs = { inherit inputs; };
 
-          modules = [
-            inputs.determinate.darwinModules.default
-            self.darwinModules.base
-            self.darwinModules.determinateNixConfig
+        modules = [
+          inputs.determinate.darwinModules.default
+          self.darwinModules.base
+          self.darwinModules.determinateNixConfig
 
-            # Makes home-manager.users.<name> available.
-            inputs.home-manager.darwinModules.home-manager
-            {
-              # Home Manager uses the nixpkgs instance from nix-darwin.
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
+          # Makes home-manager.users.<name> available.
+          inputs.home-manager.darwinModules.home-manager
+          {
+            # Home Manager uses the nixpkgs instance from nix-darwin.
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
 
-              # Optional, but helpful if activation encounters an existing
-              # unmanaged dotfile it must replace.
-              home-manager.backupFileExtension = "hm-backup";
+            # Optional, but helpful if activation encounters an existing
+            # unmanaged dotfile it must replace.
+            home-manager.backupFileExtension = "hm-backup";
 
-              # Only necessary later if user modules need flake inputs.
-              home-manager.extraSpecialArgs = { inherit inputs; };
-            }
+            # Only necessary later if user modules need flake inputs.
+            home-manager.extraSpecialArgs = { inherit inputs; };
+          }
 
-            ./configuration.nix
-          ];
-        };
+          ./configuration.nix
+        ];
+      };
 
       darwinModules = {
         base =
@@ -103,11 +102,11 @@
                 inputs.nix-darwin.packages.${system}.darwin-rebuild
               ];
               text = ''
-		flakeRoot="/Users/daniel/dotfiles"
+                		flakeRoot="/Users/daniel/dotfiles"
 
-		echo "> Applying nix-darwin configuration..."
-		sudo darwin-rebuild switch --flake "$flakeRoot#${username}-${system}"
-		echo "> darwin-rebuild switch was successful ✅";
+                		echo "> Applying nix-darwin configuration..."
+                		sudo darwin-rebuild switch --flake "$flakeRoot#${username}-${system}"
+                		echo "> darwin-rebuild switch was successful ✅";
               '';
             })
 
@@ -122,29 +121,35 @@
         {
           # tmux status-right segment, deployed by configuration.nix. The
           # writer pins Python and lints the script with flake8 at build time.
-          tmux-claude-usage =
-            pkgs.writers.writePython3 "tmux-claude-usage" { }
-              (builtins.readFile ./tmux/tmux_claude_usage.py);
+          tmux-claude-usage = pkgs.writers.writePython3 "tmux-claude-usage" { } (
+            builtins.readFile ./tmux/tmux_claude_usage.py
+          );
 
           # Claude Code PreToolUse hook refusing pkill/pgrep calls that BSD
           # would misread, wired up by configuration.nix.
-          claude-pkill-guard =
-            pkgs.writers.writePython3 "claude-pkill-guard" { }
-              (builtins.readFile ./claude/pkill_guard.py);
+          claude-pkill-guard = pkgs.writers.writePython3 "claude-pkill-guard" { } (
+            builtins.readFile ./claude/pkill_guard.py
+          );
 
           # Records tmux windows and their Claude sessions every minute for
           # the supervisor to restore after a restart, run by the
           # session-snapshot launchd agent in configuration.nix.
-          session-snapshot =
-            pkgs.writers.writePython3Bin "session-snapshot" { }
-              (builtins.readFile ./claude/session_snapshot.py);
+          session-snapshot = pkgs.writers.writePython3Bin "session-snapshot" { } (
+            builtins.readFile ./claude/session_snapshot.py
+          );
 
           # Each Claude window's attention state, for the Claude Code hooks,
           # the set-state command, the Cmd+K picker and the
           # claude-window-state launchd agent in configuration.nix.
-          claude-window-state =
-            pkgs.writers.writePython3Bin "claude-window-state" { }
-              (builtins.readFile ./claude/window_state.py);
+          claude-window-state = pkgs.writers.writePython3Bin "claude-window-state" { } (
+            builtins.readFile ./claude/window_state.py
+          );
+
+          # The `ha` command: Home Assistant's REST and websocket API with
+          # the token from the Keychain, in home.packages.
+          ha = pkgs.writers.writePython3Bin "ha" { libraries = [ pkgs.python3Packages.websockets ]; } (
+            builtins.readFile ./homeassistant/ha.py
+          );
 
           # Alacritty's bell command, deployed by configuration.nix.
           play-alert-sound = pkgs.runCommandCC "play-alert-sound" { } ''
@@ -208,7 +213,6 @@
               '';
         };
 
-      formatter.${system} =
-        inputs.nixpkgs.legacyPackages.${system}.nixfmt;
+      formatter.${system} = inputs.nixpkgs.legacyPackages.${system}.nixfmt;
     };
 }

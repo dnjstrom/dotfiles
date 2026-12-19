@@ -412,6 +412,9 @@ in
         runtimeInputs = [ windowState ];
         text = ''exec claude-window-state set needs "$*"'';
       })
+      # Home Assistant's API beyond its MCP server (see Claude's
+      # instructions and homeassistant/ha.py).
+      inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.ha
       # `session-snapshot plan`, which the supervisor restores from.
       inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.session-snapshot
       # Run by Claude's hooks from this profile (see them below).
@@ -740,6 +743,16 @@ in
         that holds beyond one project there too: in these instructions,
         a skill or a permission rule, not in auto-memory.
 
+        # Home Assistant
+
+        The `home-assistant` MCP server reads states, history and
+        logs. For the rest of Home Assistant's API (energy settings,
+        the entity registry, config entries), run `ha get <path>`
+        (REST) or `ha ws <type> [json]` (websocket; `ha --help`),
+        not Chrome. It reads the token from the Keychain; never print
+        it. Changes to Home Assistant's configuration still need
+        Daniel's go-ahead.
+
         # dex
 
         `dex`'s dependencies come from the nix flake in `~/Dema.ai`, so
@@ -834,7 +847,9 @@ in
         # above); the merge script refuses unless every PR it merges is
         # approved, ready, green and reviewed by the Claude review bot.
         # set-state and needs-daniel only mark the session's own window.
+        # `ha get` only reads from Home Assistant.
         permissions.allow = [
+          "Bash(ha get:*)"
           "Workflow(review-pr)"
           "Workflow(retro)"
           "Bash(open -a Firefox:*)"
